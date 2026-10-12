@@ -13,7 +13,9 @@ export interface ScopeProject {
 export function scopeDescription(project: ScopeProject | null): string {
   if (!project)
     return 'every project’s chats and notes (Drive isn’t searched in cross-project chats)';
-  return `${project.name} chats, notes${project.hasDriveFolder ? ' and Drive folder' : ''}`;
+  return project.hasDriveFolder
+    ? `${project.name} chats, notes and Drive folder`
+    : `${project.name} chats and notes`;
 }
 
 /**

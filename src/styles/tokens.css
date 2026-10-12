@@ -132,7 +132,7 @@
  * `bg-slate-100` and friends simply don't exist; use these names instead.
  */
 @theme inline {
-  /* (default palette switched off in phase 4) */
+  --color-*: initial;
 
   /* CUBE names: prefer these in app code */
   --color-background: var(--bg);

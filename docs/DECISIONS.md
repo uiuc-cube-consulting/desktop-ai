@@ -143,3 +143,13 @@ Two additions were not in the original list: `ConfirmDialog` replaces `window.co
 - anything else → shown as-is
 
 It uses the live Ollama health check to disambiguate the browser's generic "Failed to fetch". The errors and how they're thrown are unchanged.
+
+## 2026-10-11: UI pass, behavior notes
+
+The redesign was meant to be visual only. These are the places where something visible changed beyond styling:
+- **Citation card IDs are scoped per message** (`cite-<messageId>-<n>`). Before, every answer's first card was `cite-1`, so clicking `[1]` in a later answer scrolled to the *first* answer's card.
+- **Template menu keyboard support:** with `/` typed, ↑/↓ choose and Enter/Tab pick. It uses `cmdk` with filtering turned off; `matchTemplates()` still decides what matches.
+- **Confirmations use a dialog** instead of `window.confirm()`. The "not on a project" message is now a toast instead of `alert()`.
+- **The chat list's load error is shown with a retry button.** Before, it was an unhandled promise rejection.
+- **The first-run step order stays as it was:** system check → Ollama → sign in → model download. The design brief listed download before sign-in, but sign-in has to come first: model names come from `app_config`, which can only be read after sign-in (see "FirstRun pulled models before sign-in" in the foundation PR).
+- **Gold rule on the project page:** "New chat in this project" is gold on the Chats tab. On Project info it turns secondary, so "Add note" is the only gold button there.

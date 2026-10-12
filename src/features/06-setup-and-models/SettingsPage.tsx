@@ -1,21 +1,69 @@
-import { useEffect, useState } from 'react';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import { Download, HardDrive, LogOut, RefreshCw, Trash2 } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ErrorState } from '@/components/ErrorState';
+import { PageHeader } from '@/components/PageHeader';
+import { PRIVACY_SUMMARY, StatusPill } from '@/components/StatusPill';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { toast } from '@/components/ui/sonner';
 import { driveTokens } from '@/lib/auth/google';
+import { initials } from '@/lib/format';
+import { isTauri } from '@/lib/http';
 import { textCache } from '@/lib/native';
 import { useSession } from '@/lib/session';
-import { Button, ErrorNote, ProgressBar } from '@/lib/ui';
 import { APP_VERSION } from '@/lib/version';
 import { clearFolderTreeCache } from '../03-drive-search/driveSearch';
 import { signInWithGoogle } from './SignIn';
 import { checkForUpdate, type UpdateInfo } from './updater';
 import { useOllamaStatus } from './useOllamaStatus';
 
+const OLLAMA_DOWNLOAD = 'https://ollama.com/download';
+
+function Section({
+  title,
+  description,
+  children,
+  footer,
+}: {
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <section className="rounded-lg border border-border bg-surface">
+      <div className="px-5 pt-4 pb-2">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {description && <p className="mt-0.5 text-ui text-muted">{description}</p>}
+      </div>
+      <dl className="px-5">{children}</dl>
+      {footer && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">
+          {footer}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 border-t border-border py-2.5 first:border-t-0">
+      <dt className="text-ui text-muted">{label}</dt>
+      <dd className="min-w-0 truncate text-right text-ui">{children}</dd>
+    </div>
+  );
+}
+
 export function SettingsPage({ chatModel }: { chatModel: string }) {
-  const { config, configSource, profile, signOut } = useSession();
-  const { running, version } = useOllamaStatus();
+  const { config, configSource, profile, access, signOut } = useSession();
+  const { running, version, recheck } = useOllamaStatus();
   const [update, setUpdate] = useState<UpdateInfo | null | undefined>(undefined);
   const [checking, setChecking] = useState(false);
   const [installing, setInstalling] = useState<number | null | false>(false);
-  const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [driveConnected, setDriveConnected] = useState<boolean | null>(null);
 
@@ -35,110 +83,171 @@ export function SettingsPage({ chatModel }: { chatModel: string }) {
     }
   };
 
-  const row = (label: string, value: React.ReactNode) => (
-    <div className="flex justify-between border-b border-slate-100 py-2 text-sm">
-      <span className="text-slate-500">{label}</span>
-      <span className="text-right">{value}</span>
-    </div>
-  );
+  const name = profile?.full_name || profile?.email || '—';
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 p-8">
-      <h1 className="text-xl font-semibold">Settings</h1>
+    <div className="h-full overflow-y-auto">
+      <PageHeader title="Settings" description="Your account, the local AI model and updates." />
+      <div className="mx-auto max-w-2xl space-y-4 px-6 py-6">
+        {err && <ErrorState title="Something didn’t work" description={err} />}
 
-      <section>
-        <h2 className="mb-1 font-medium">App</h2>
-        {row('Version', APP_VERSION)}
-        {row('Signed in as', profile?.email ?? '—')}
-        <div className="mt-3 flex items-center gap-2">
-          <Button onClick={() => void check()} disabled={checking}>
-            {checking ? 'Checking…' : 'Check for updates'}
-          </Button>
-          {update === null && <span className="text-sm text-slate-500">You’re up to date.</span>}
-          {update && installing === false && (
-            <Button
-              variant="primary"
-              onClick={() => {
-                setInstalling(null);
-                void update.install(setInstalling).catch((e) => {
-                  setInstalling(false);
-                  setErr(String(e));
-                });
-              }}
-            >
-              Install {update.version} and restart
+        <Section
+          title="Account"
+          footer={
+            <Button onClick={() => void signOut()}>
+              <LogOut /> Sign out
             </Button>
-          )}
-        </div>
-        {installing !== false && (
-          <div className="mt-2">
-            <ProgressBar fraction={installing} />
+          }
+        >
+          <div className="flex items-center gap-3 py-3">
+            <Avatar className="size-9">
+              <AvatarFallback className="bg-dark text-xs font-semibold text-fg-on-dark">
+                {initials(name)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold">{name}</div>
+              <div className="truncate text-xs text-muted">{profile?.email}</div>
+            </div>
+            {access.isExec ? (
+              <Badge variant="gold">Exec</Badge>
+            ) : access.isLead ? (
+              <Badge variant="brand">Project lead</Badge>
+            ) : (
+              <Badge>Consultant</Badge>
+            )}
           </div>
-        )}
-      </section>
+        </Section>
 
-      <section>
-        <h2 className="mb-1 font-medium">Models (local)</h2>
-        {row(
-          'Ollama',
-          running === undefined ? 'Checking…' : running ? `Running (${version})` : 'Not running',
-        )}
-        {row('Chat model', <span className="font-mono">{chatModel}</span>)}
-        {row('Embedding model', <span className="font-mono">{config.embedModel}</span>)}
-        {row(
-          'Config source',
-          configSource === 'remote'
-            ? 'Supabase (live)'
-            : configSource === 'cached'
-              ? 'Last saved copy (offline)'
-              : 'Built-in defaults',
-        )}
-        <p className="mt-2 text-xs text-slate-500">
-          Execs change models for everyone in the app_config table. New models download in the
-          background on next launch.
-        </p>
-      </section>
+        <Section
+          title="Local AI"
+          description={PRIVACY_SUMMARY}
+          footer={
+            running === false ? (
+              <>
+                <Button
+                  variant="primary"
+                  onClick={() =>
+                    isTauri() ? openUrl(OLLAMA_DOWNLOAD) : window.open(OLLAMA_DOWNLOAD)
+                  }
+                >
+                  <Download /> Download Ollama
+                </Button>
+                <Button onClick={() => void recheck()}>
+                  <RefreshCw /> Check again
+                </Button>
+                <span className="text-xs text-muted">
+                  Already installed? Open the Ollama app, then check again.
+                </span>
+              </>
+            ) : undefined
+          }
+        >
+          <Row label="Status">
+            <StatusPill
+              state={running === undefined ? 'checking' : running ? 'ok' : 'down'}
+              model={chatModel}
+            />
+          </Row>
+          <Row label="Ollama">
+            {running === undefined ? 'Checking…' : running ? version : 'Not running'}
+          </Row>
+          <Row label="Chat model">
+            <span className="font-mono text-xs">{chatModel}</span>
+          </Row>
+          <Row label="Embedding model">
+            <span className="font-mono text-xs">{config.embedModel}</span>
+          </Row>
+          <Row label="Model settings from">
+            {configSource === 'remote'
+              ? 'CUBE’s database (live)'
+              : configSource === 'cached'
+                ? 'Last saved copy (offline)'
+                : 'Built-in defaults'}
+          </Row>
+          <p className="pt-1 pb-3 text-xs text-muted">
+            Execs choose the models for everyone. New models download in the background on next
+            launch.
+          </p>
+        </Section>
 
-      <section>
-        <h2 className="mb-1 font-medium">Google Drive</h2>
-        {row(
-          'Connection',
-          driveConnected == null ? '…' : driveConnected ? 'Connected (read-only)' : 'Not connected',
-        )}
-        <div className="mt-3 flex gap-2">
-          <Button
-            onClick={() =>
-              void signInWithGoogle()
-                .then(() => {
-                  setDriveConnected(true);
-                  setMsg('Google Drive reconnected.');
-                })
-                .catch((e) => setErr(String(e instanceof Error ? e.message : e)))
-            }
-          >
-            Reconnect Google
-          </Button>
-          <Button
-            onClick={() =>
-              void textCache.clear().then(() => {
-                clearFolderTreeCache();
-                setMsg('Cleared the local Drive text cache.');
-              })
-            }
-          >
-            Clear Drive cache
-          </Button>
-        </div>
-      </section>
+        <Section
+          title="Google Drive"
+          description="Read-only access, with your own Drive permissions. File text is cached on this laptop only."
+          footer={
+            <>
+              <Button
+                onClick={() =>
+                  void signInWithGoogle()
+                    .then(() => {
+                      setDriveConnected(true);
+                      toast.success('Google Drive reconnected');
+                    })
+                    .catch((e) => setErr(String(e instanceof Error ? e.message : e)))
+                }
+              >
+                <RefreshCw /> Reconnect Google
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  void textCache.clear().then(() => {
+                    clearFolderTreeCache();
+                    toast.success('Cleared the local Drive text cache');
+                  })
+                }
+              >
+                <Trash2 /> Clear Drive cache
+              </Button>
+            </>
+          }
+        >
+          <Row label="Connection">
+            {driveConnected == null ? (
+              '…'
+            ) : driveConnected ? (
+              <Badge variant="success">Connected · read only</Badge>
+            ) : (
+              <Badge variant="outline">Not connected</Badge>
+            )}
+          </Row>
+        </Section>
 
-      <section>
-        <Button variant="danger" onClick={() => void signOut()}>
-          Sign out
-        </Button>
-      </section>
-
-      {msg && <div className="rounded-md bg-green-50 p-3 text-sm text-green-800">{msg}</div>}
-      {err && <ErrorNote>{err}</ErrorNote>}
+        <Section
+          title="App"
+          footer={
+            <>
+              <Button onClick={() => void check()} disabled={checking}>
+                <RefreshCw className={checking ? 'animate-spin' : undefined} />
+                {checking ? 'Checking…' : 'Check for updates'}
+              </Button>
+              {update === null && <span className="text-ui text-muted">You’re up to date.</span>}
+              {update && installing === false && (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setInstalling(null);
+                    void update.install(setInstalling).catch((e) => {
+                      setInstalling(false);
+                      setErr(String(e));
+                    });
+                  }}
+                >
+                  <Download /> Install {update.version} and restart
+                </Button>
+              )}
+              {installing !== false && <Progress value={installing} className="mt-1" />}
+            </>
+          }
+        >
+          <Row label="Version">
+            <span className="inline-flex items-center gap-1.5">
+              <HardDrive className="size-3.5 text-muted" aria-hidden />
+              CUBE Desktop AI {APP_VERSION}
+            </span>
+          </Row>
+        </Section>
+      </div>
     </div>
   );
 }

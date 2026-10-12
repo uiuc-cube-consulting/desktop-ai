@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest an idea for CUBE Desktop AI
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What's hard or impossible today? Who runs into it?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      placeholder: As a <consultant/SC/PM/exec>, I want ... so that ...
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: Does this touch...
+      options:
+        - label: Who can see what (access rules / RLS)
+        - label: What data leaves the laptop (docs/PRIVACY.md)
+        - label: The database schema
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

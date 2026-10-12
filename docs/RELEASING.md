@@ -1,0 +1,71 @@
+# Releasing
+
+## How auto-update works
+
+1. You push a tag `vX.Y.Z`.
+2. `.github/workflows/release.yml` builds installers for **macOS Apple Silicon**, **macOS Intel** and **Windows** with `tauri-apps/tauri-action`, signs the **update bundles** with our updater key, and attaches everything to a **draft** GitHub release, including `latest.json`.
+3. The `publish` job copies the update bundles and a rewritten `latest.json` into the **public Supabase Storage bucket `app-releases`**, then publishes the GitHub release.
+4. Installed apps check `<SUPABASE_URL>/storage/v1/object/public/app-releases/latest.json` on launch and from Settings → "Check for updates". They verify the signature, install, and restart.
+
+The repo is private, which is why we don't point the updater at GitHub Releases ([DECISIONS](DECISIONS.md)).
+
+## One-time setup
+
+### 1. Updater signing key
+
+```bash
+npx tauri signer generate -w ~/.tauri/cube-desktop-ai.key
+```
+
+This prints a **public key** and writes the **private key** (password-protected) to that file. Keep the private key safe. If you lose it, installed apps can't accept updates from new keys, and everyone has to reinstall by hand.
+
+### 2. GitHub secrets and variables
+
+Repo → Settings → Secrets and variables → Actions.
+
+| Name | Kind | Value |
+|---|---|---|
+| `TAURI_SIGNING_PRIVATE_KEY` | secret | contents of `~/.tauri/cube-desktop-ai.key` |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | secret | the password you chose |
+| `TAURI_UPDATER_PUBKEY` | **variable** | the public key printed above |
+| `SUPABASE_URL` | secret | `https://<ref>.supabase.co` |
+| `SUPABASE_ANON_KEY` | secret | anon / publishable key (baked into the app) |
+| `SUPABASE_SERVICE_ROLE_KEY` | secret | **only** used by the publish job to upload to Storage. Never in the app. |
+| `GOOGLE_CLIENT_ID` | secret | Desktop OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | secret | Desktop OAuth client "secret" |
+
+### 3. Supabase bucket
+
+Create a **public** bucket named `app-releases` (SETUP.md, Part B).
+
+## Cutting a release
+
+1. Pick the version, e.g. `0.2.0`, and set it in **both** `package.json` and `src-tauri/tauri.conf.json` (the workflow fails if they don't match the tag). Also update `Cargo.toml`.
+2. PR: "chore: release v0.2.0". Merge after review.
+3. Tag `main`:
+   ```bash
+   git checkout main && git pull
+   git tag v0.2.0 && git push origin v0.2.0
+   ```
+4. Watch Actions → Release. When it's green, the GitHub release is published and installed apps will update on next launch.
+5. **Forcing an update:** set `app_config.min_app_version` to `"0.2.0"`. Older apps then refuse to chat until they update.
+
+## Changing the model for everyone
+
+No release needed. In Supabase → Table editor → `app_config`:
+
+| To… | Set |
+|---|---|
+| Upgrade the main chat model | `chat_model` → e.g. `"qwen3:14b"` |
+| Change the small-RAM model | `chat_model_small` |
+| Move the RAM cut-off | `small_model_max_ram_gb` |
+
+Apps download the new model in the background on next launch, with a banner showing progress. Use exact Ollama tags from https://ollama.com/library.
+
+**Embedding model:** only switch to another **768-dimension** model unless you also write a migration for `chunks.embedding`. After switching, retrieval only uses chunks made with the new model. Notes are re-embedded automatically when a PM/SC/exec opens each project's Project info. Old chats need re-embedding ([#23](https://github.com/uiuc-cube-consulting/desktop-ai/issues/23)).
+
+## First-install warnings (unsigned builds)
+
+Until code signing is set up (issue "macOS notarization & Windows code signing"):
+- **macOS:** right-click the app → Open → Open, the first time.
+- **Windows:** SmartScreen → "More info" → "Run anyway".

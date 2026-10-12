@@ -1,0 +1,11 @@
+dist
+node_modules
+src-tauri/target
+src-tauri/gen
+package-lock.json
+supabase/.temp
+supabase/.branches
+*.md
+*.sql
+*.yml
+*.yaml

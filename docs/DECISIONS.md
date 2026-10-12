@@ -99,3 +99,27 @@ TypeScript is pinned to 6.0.x because `typescript-eslint` doesn't support TS 7 y
 ## 2026-10-11: Desktop OAuth app in "Testing" vs published (**needs decision**)
 
 `drive.readonly` is a Google *restricted* scope. Options: keep the consent screen in Testing (max 100 users, weekly re-auth); use an **Internal** app on a CUBE-administered Google Workspace (no cap, no verification); or go through Google verification. Tracked in [#19](https://github.com/uiuc-cube-consulting/desktop-ai/issues/19).
+
+## 2026-10-11: Design tokens live in one file, and gold text gets its own darker token
+
+**Decision:** Every color, radius and type size is a CSS variable in `src/styles/tokens.css`, mapped into Tailwind (`bg-subtle`, `text-muted`, `border-border`, `bg-gold`, …). The palette is CUBE's website palette, used exactly as given. One derived token was added: `--gold-text` (`#7d5b12`).
+**Why:** The brand's `--gold-deep` (`#a87c1c`) is only 3.8:1 on white and 3.3:1 on cream, which fails WCAG AA for normal-size text. It stays for large text and icons. `--gold-text` is 6.2:1 on white and 5.4:1 on cream, for small gold-colored labels. `--gold` is never text on a light background (2.05:1). It's used only as a fill, with near-black text on it (9.2:1).
+**Also derived:** tints (`--gold-tint`, `--brand-tint`), hover grounds, `--border-strong` for inputs, and muted red/green for error/success. These are tints of the palette or the two allowed exceptions; there are no new hues. In the dark theme, purple links switch to `--lavender` (6.8:1 on `#15110b`).
+
+## 2026-10-11: Type scale is 12/13/14/16/20/24, and 13px is the default UI size
+
+**Why:** It's a work tool, so it uses Linear-like density. Sidebars, menus and buttons use `text-ui` (13px). Chat answers and notes use 14px with 1.7 line height for long reading. Tailwind's `text-lg` is remapped to 16px so nobody accidentally adds an 18px step.
+
+## 2026-10-11: shadcn/ui, restyled, with shadcn's semantic names kept as aliases
+
+**Decision:** Components are shadcn/ui (Radix) copied into `src/components/ui/` and edited to CUBE tokens. shadcn's names (`primary`, `accent`, `popover`, `ring`, …) also exist as Tailwind colors pointing at CUBE tokens. That way a future `npx shadcn add <thing>` comes out themed instead of grey.
+**Changes from stock shadcn:**
+- Button variants are `primary` (gold), `secondary`, `ghost`, `destructive` and `link`. The **default is `secondary`**, so gold is always an explicit choice.
+- Toasts use `sonner` (shadcn's replacement for its old Toast).
+- `next-themes` was dropped: the theme follows the OS through CSS alone.
+- `dark:` classes were stripped, because the tokens already switch for dark mode.
+
+## 2026-10-11: Archivo is bundled, not loaded from Google Fonts
+
+`@fontsource/archivo` (latin + latin-ext, weights 400–800) is bundled into the app.
+**Why:** It's a privacy-first desktop app. It shouldn't contact Google on every launch, and it must render correctly offline. Tauri's CSP (`default-src 'self'`) would block Google Fonts anyway.

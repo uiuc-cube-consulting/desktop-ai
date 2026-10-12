@@ -1,53 +1,133 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
-@theme {
-  --color-cube-navy: #13294b;
-  --color-cube-orange: #ff8c00;
+/* Archivo, bundled locally (no runtime requests to Google Fonts; works offline). */
+@import '@fontsource/archivo/latin-400.css';
+@import '@fontsource/archivo/latin-500.css';
+@import '@fontsource/archivo/latin-600.css';
+@import '@fontsource/archivo/latin-700.css';
+@import '@fontsource/archivo/latin-800.css';
+@import '@fontsource/archivo/latin-ext-400.css';
+@import '@fontsource/archivo/latin-ext-600.css';
+
+@import './styles/tokens.css';
+
+/* `dark:` follows the OS unless <html data-theme> overrides it (manual toggle: issue #17). */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
 }
 
-html,
-body,
-#root {
-  height: 100%;
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-sm text-fg antialiased;
+    font-feature-settings: 'ss01';
+  }
+
+  /* One consistent, visible keyboard focus ring everywhere (gold). */
+  :focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--gold-soft);
+    color: var(--on-gold);
+  }
+
+  kbd {
+    @apply rounded-sm border border-border-strong bg-surface px-1 font-sans text-[11px] font-medium text-muted;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
-body {
-  @apply bg-white text-slate-900 antialiased;
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+/* Markdown in assistant messages and notes. */
+.prose-chat {
+  @apply text-sm leading-[1.7] text-fg;
 }
-
-/* Markdown in assistant messages */
+.prose-chat > :first-child {
+  @apply mt-0;
+}
+.prose-chat > :last-child {
+  @apply mb-0;
+}
 .prose-chat p {
-  @apply my-2;
+  @apply my-3;
 }
 .prose-chat ul {
-  @apply my-2 list-disc pl-6;
+  @apply my-3 list-disc pl-5;
 }
 .prose-chat ol {
-  @apply my-2 list-decimal pl-6;
+  @apply my-3 list-decimal pl-5;
+}
+.prose-chat li {
+  @apply my-1 pl-1;
+}
+.prose-chat li::marker {
+  @apply text-muted;
 }
 .prose-chat h1,
-.prose-chat h2,
-.prose-chat h3 {
-  @apply mt-4 mb-2 font-semibold;
+.prose-chat h2 {
+  @apply mt-6 mb-2 text-base font-bold tracking-tight;
+}
+.prose-chat h3,
+.prose-chat h4 {
+  @apply mt-5 mb-2 text-sm font-semibold;
+}
+.prose-chat strong {
+  @apply font-semibold;
+}
+.prose-chat a {
+  @apply text-brand underline decoration-brand/40 underline-offset-2 hover:decoration-brand;
+}
+.prose-chat blockquote {
+  @apply my-3 border-l-2 border-gold pl-3 text-muted;
+}
+.prose-chat hr {
+  @apply my-5 border-border;
 }
 .prose-chat table {
-  @apply my-3 border-collapse text-sm;
+  @apply my-4 w-full border-separate border-spacing-0 overflow-hidden rounded-lg border border-border text-ui;
+}
+.prose-chat thead th {
+  @apply bg-subtle text-left font-semibold;
 }
 .prose-chat th,
 .prose-chat td {
-  @apply border border-slate-300 px-2 py-1;
+  @apply border-b border-border px-3 py-2 align-top;
 }
-.prose-chat code {
-  @apply rounded bg-slate-100 px-1 text-sm;
+.prose-chat tr:last-child td {
+  @apply border-b-0;
+}
+.prose-chat :not(pre) > code {
+  @apply rounded-sm bg-subtle px-1 py-px font-mono text-[0.9em];
 }
 .prose-chat pre {
-  @apply my-2 overflow-x-auto rounded bg-slate-900 p-3 text-slate-100;
+  @apply overflow-x-auto bg-code p-3 font-mono text-ui leading-relaxed text-code-fg;
 }
 .prose-chat pre code {
   @apply bg-transparent p-0;

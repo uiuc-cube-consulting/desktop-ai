@@ -1,4 +1,5 @@
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { SourceCard } from '@/components/SourceCard';
 import { isTauri } from '@/lib/http';
 import type { Source } from '@/lib/types';
 
@@ -7,20 +8,20 @@ export interface SourceNav {
   openProjectInfo: (projectId: string) => void;
 }
 
-function icon(s: Source) {
-  return s.kind === 'chat' ? '💬' : s.kind === 'note' ? '📝' : '📄';
-}
-
-function kindLabel(s: Source) {
-  return s.kind === 'chat' ? 'Project chat' : s.kind === 'note' ? 'Project note' : 'Google Drive';
+/** DOM id of a source card, scoped to one message so citations in different answers don't collide. */
+export function sourceCardId(scope: string, n: number): string {
+  return `cite-${scope}-${n}`;
 }
 
 export function SourceCards({
   sources,
+  scope,
   highlighted,
   nav,
 }: {
   sources: Source[];
+  /** Usually the message id. */
+  scope: string;
   highlighted?: number | null;
   nav: SourceNav;
 }) {
@@ -32,34 +33,22 @@ export function SourceCards({
     else window.open(s.url, '_blank', 'noopener');
   };
   return (
-    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-      {sources.map((s, i) => (
-        <button
-          type="button"
-          key={i}
-          id={`cite-${i + 1}`}
-          onClick={() => open(s)}
-          className={`rounded-md border p-2 text-left text-xs transition-colors hover:bg-slate-50 ${
-            highlighted === i + 1
-              ? 'border-cube-orange ring-2 ring-cube-orange/40'
-              : 'border-slate-200'
-          }`}
-        >
-          <div className="flex items-center gap-1 font-medium text-slate-800">
-            <span className="rounded bg-slate-100 px-1 font-mono">{i + 1}</span>
-            <span>{icon(s)}</span>
-            <span className="truncate">{s.title}</span>
-          </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">{kindLabel(s)}</div>
-          {s.kind === 'drive' && s.unsupported ? (
-            <div className="mt-1 text-[11px] text-amber-700">
-              Not yet supported: this file type can’t be read yet.
-            </div>
-          ) : (
-            <div className="mt-1 line-clamp-2 text-slate-600">{s.snippet}</div>
-          )}
-        </button>
-      ))}
-    </div>
+    <section className="mt-4" aria-label="Sources">
+      <h3 className="mb-2 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
+        Sources
+      </h3>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {sources.map((s, i) => (
+          <SourceCard
+            key={i}
+            id={sourceCardId(scope, i + 1)}
+            n={i + 1}
+            source={s}
+            highlighted={highlighted === i + 1}
+            onOpen={() => open(s)}
+          />
+        ))}
+      </div>
+    </section>
   );
 }

@@ -7,7 +7,8 @@ Project-scoped chat. The sidebar groups chats as semester → project → chats.
   chatApi.ts            Supabase reads/writes for chats + messages
   useChat.ts            send → retrieve → stream → save → index; stop; regenerate
   ChatView.tsx          header (rename/delete), messages, warnings, composer
-  MessageList.tsx       markdown rendering, clickable [n] citations
+  MessageList.tsx       message column; answers render via components/Markdown (citations, code copy)
+  ProjectPage.tsx       project header + Chats / Project info tabs
   Composer.tsx          input, "/" template menu, Send/Stop
   Sidebar.tsx           semester → project → chats; "Browse all projects"
   sidebarModel.ts       pure grouping logic (+ test)

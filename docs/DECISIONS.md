@@ -99,3 +99,62 @@ TypeScript is pinned to 6.0.x because `typescript-eslint` doesn't support TS 7 y
 ## 2026-10-11: Desktop OAuth app in "Testing" vs published (**needs decision**)
 
 `drive.readonly` is a Google *restricted* scope. Options: keep the consent screen in Testing (max 100 users, weekly re-auth); use an **Internal** app on a CUBE-administered Google Workspace (no cap, no verification); or go through Google verification. Tracked in [#19](https://github.com/uiuc-cube-consulting/desktop-ai/issues/19).
+
+## 2026-10-11: Design tokens live in one file, and gold text gets its own darker token
+
+**Decision:** Every color, radius and type size is a CSS variable in `src/styles/tokens.css`, mapped into Tailwind (`bg-subtle`, `text-muted`, `border-border`, `bg-gold`, …). The palette is CUBE's website palette, used exactly as given. One derived token was added: `--gold-text` (`#7d5b12`).
+**Why:** The brand's `--gold-deep` (`#a87c1c`) is only 3.8:1 on white and 3.3:1 on cream, which fails WCAG AA for normal-size text. It stays for large text and icons. `--gold-text` is 6.2:1 on white and 5.4:1 on cream, for small gold-colored labels. `--gold` is never text on a light background (2.05:1). It's used only as a fill, with near-black text on it (9.2:1).
+**Also derived:** tints (`--gold-tint`, `--brand-tint`), hover grounds, `--border-strong` for inputs, and muted red/green for error/success. These are tints of the palette or the two allowed exceptions; there are no new hues. In the dark theme, purple links switch to `--lavender` (6.8:1 on `#15110b`).
+
+## 2026-10-11: Type scale is 12/13/14/16/20/24, and 13px is the default UI size
+
+**Why:** It's a work tool, so it uses Linear-like density. Sidebars, menus and buttons use `text-ui` (13px). Chat answers and notes use 14px with 1.7 line height for long reading. Tailwind's `text-lg` is remapped to 16px so nobody accidentally adds an 18px step.
+
+## 2026-10-11: shadcn/ui, restyled, with shadcn's semantic names kept as aliases
+
+**Decision:** Components are shadcn/ui (Radix) copied into `src/components/ui/` and edited to CUBE tokens. shadcn's names (`primary`, `accent`, `popover`, `ring`, …) also exist as Tailwind colors pointing at CUBE tokens. That way a future `npx shadcn add <thing>` comes out themed instead of grey.
+**Changes from stock shadcn:**
+- Button variants are `primary` (gold), `secondary`, `ghost`, `destructive` and `link`. The **default is `secondary`**, so gold is always an explicit choice.
+- Toasts use `sonner` (shadcn's replacement for its old Toast).
+- `next-themes` was dropped: the theme follows the OS through CSS alone.
+- `dark:` classes were stripped, because the tokens already switch for dark mode.
+
+## 2026-10-11: Archivo is bundled, not loaded from Google Fonts
+
+`@fontsource/archivo` (latin + latin-ext, weights 400–800) is bundled into the app.
+**Why:** It's a privacy-first desktop app. It shouldn't contact Google on every launch, and it must render correctly offline. Tauri's CSP (`default-src 'self'`) would block Google Fonts anyway.
+
+## 2026-10-11: App-level shared components in `src/components/`
+
+The library has two layers:
+- **Primitives** in `src/components/ui/`: shadcn/Radix plus `Spinner` and `Progress`.
+- **App pieces** in `src/components/`: `StatusPill`, `RoleBadge`, `ProjectScopeHeader`, `SourceCard`, `CitationMarker`, `Markdown`, `EmptyState`, `ErrorState`/`Notice`, `ReadOnlyBanner`, `PageHeader`, `ConfirmDialog` and `Logo`.
+
+These app pieces are **presentational**: props in, no Supabase or Ollama calls. That way they render in the UI gallery with fake data, and features wire them up.
+Two additions were not in the original list: `ConfirmDialog` replaces `window.confirm()`, and `Notice` is a one-line form of `ErrorState`.
+**Status pill:** a new `useOllamaHealth` hook keeps polling, every 20s while up and every 4s while down. That way the pill goes red if Ollama quits mid-session. `useOllamaStatus`, which stops once Ollama is found, is unchanged and still drives first-run setup.
+
+## 2026-10-11: Error messages are classified for display, not changed
+
+`describeError()` (`src/lib/format.ts`) maps raw messages to a title and a next step:
+- Ollama down → "Open the Ollama app"
+- network → "Check your connection"
+- expired session → "Sign in again"
+- anything else → shown as-is
+
+It uses the live Ollama health check to disambiguate the browser's generic "Failed to fetch". The errors and how they're thrown are unchanged.
+
+## 2026-10-11: UI pass, behavior notes
+
+The redesign was meant to be visual only. These are the places where something visible changed beyond styling:
+- **Citation card IDs are scoped per message** (`cite-<messageId>-<n>`). Before, every answer's first card was `cite-1`, so clicking `[1]` in a later answer scrolled to the *first* answer's card.
+- **Template menu keyboard support:** with `/` typed, ↑/↓ choose and Enter/Tab pick. It uses `cmdk` with filtering turned off; `matchTemplates()` still decides what matches.
+- **Confirmations use a dialog** instead of `window.confirm()`. The "not on a project" message is now a toast instead of `alert()`.
+- **The chat list's load error is shown with a retry button.** Before, it was an unhandled promise rejection.
+- **The first-run step order stays as it was:** system check → Ollama → sign in → model download. The design brief listed download before sign-in, but sign-in has to come first: model names come from `app_config`, which can only be read after sign-in (see "FirstRun pulled models before sign-in" in the foundation PR).
+- **Gold rule on the project page:** "New chat in this project" is gold on the Chats tab. On Project info it turns secondary, so "Add note" is the only gold button there.
+- **Grouped citations are rendered:** `[1, 4]` now shows as two markers, and `[2]:` mid-sentence is linked. Small models write citations this way often enough that the hero screen looked broken without it. This is display only: `stripInvalidCitations` (the saved text) is unchanged, and [#34](https://github.com/uiuc-cube-consulting/desktop-ai/issues/34) covers grouped numbers there.
+
+## 2026-10-11: Design screenshots were taken with `gemma3:4b`
+
+`docs/screenshots/` was captured against the local seed. During capture, the local `app_config` pointed at `gemma3:4b`, a model already on the dev machine; this avoided a 5 GB `qwen3:8b` download just for screenshots. In production the status pill and headers show whatever `app_config` says (default `qwen3:8b`). `supabase db reset` restored the default afterwards, and pgTAP passes on the clean seed.

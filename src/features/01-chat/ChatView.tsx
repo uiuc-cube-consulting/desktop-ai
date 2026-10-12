@@ -1,6 +1,26 @@
+import { MoreHorizontal, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorState, Notice } from '@/components/ErrorState';
+import {
+  ProjectScopeHeader,
+  scopeDescription,
+  type ScopeProject,
+} from '@/components/ProjectScopeHeader';
+import { ReadOnlyBanner } from '@/components/ReadOnlyBanner';
+import type { RoleKind } from '@/components/RoleBadge';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { describeError } from '@/lib/format';
 import { useSession, type Project } from '@/lib/session';
-import { Button, ErrorNote, Spinner } from '@/lib/ui';
 import { signInWithGoogle } from '../06-setup-and-models/SignIn';
 import type { SourceNav } from '../02-rag/SourceCards';
 import { deleteChat, renameChat, type Chat } from './chatApi';
@@ -8,11 +28,29 @@ import { Composer } from './Composer';
 import { MessageList } from './MessageList';
 import { useChat } from './useChat';
 
+function LoadingMessages() {
+  return (
+    <div className="mx-auto max-w-[768px] space-y-8 px-6 py-8" aria-label="Loading chat">
+      <div className="flex justify-end">
+        <Skeleton className="h-10 w-2/3 rounded-xl" />
+      </div>
+      <div className="space-y-2.5">
+        <Skeleton className="h-3 w-20" />
+        <Skeleton className="h-3.5 w-full" />
+        <Skeleton className="h-3.5 w-11/12" />
+        <Skeleton className="h-3.5 w-2/3" />
+      </div>
+    </div>
+  );
+}
+
 export function ChatView({
   chat,
   draftProjectId,
   project,
+  role,
   chatModel,
+  ollamaDown = false,
   ownerName,
   nav,
   onChatCreated,
@@ -22,7 +60,10 @@ export function ChatView({
   chat: Chat | null;
   draftProjectId?: string | null;
   project: Project | null;
+  /** The viewer's role on this chat's project (Exec for cross-project chats). */
+  role?: RoleKind;
   chatModel: string;
+  ollamaDown?: boolean;
   ownerName?: string;
   nav: SourceNav;
   onChatCreated: (c: Chat) => void;
@@ -32,155 +73,188 @@ export function ChatView({
   const { session, access } = useSession();
   const c = useChat({ chat, draftProjectId, project, chatModel, onChatCreated, onChatChanged });
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const isOwner = !chat || chat.owner_id === session?.user.id;
   const busy = c.phase !== 'idle';
   const projectId = chat ? chat.project_id : (draftProjectId ?? null);
+  const scope: ScopeProject | null = project
+    ? {
+        name: project.name,
+        semesterName: project.semester.name,
+        hasDriveFolder: Boolean(project.drive_folder_id),
+      }
+    : null;
 
-  const header = (
-    <div className="flex items-center justify-between border-b border-slate-200 px-6 py-3">
-      <div className="min-w-0">
-        {renaming !== null ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!chat || !renaming.trim()) return;
-              void renameChat(chat.id, renaming.trim())
-                .then(() => {
-                  setRenaming(null);
-                  onChatChanged();
-                })
-                .catch((err) => setActionError(String(err)));
-            }}
-          >
-            <input
-              autoFocus
-              className="rounded border px-2 py-1 text-sm"
-              value={renaming}
-              onChange={(e) => setRenaming(e.target.value)}
-              onBlur={() => setRenaming(null)}
-            />
-          </form>
-        ) : (
-          <h1 className="truncate font-semibold">{chat?.title ?? 'New chat'}</h1>
-        )}
-        <div className="text-xs text-slate-500">
-          {project ? (
-            <button
-              type="button"
-              className="hover:underline"
-              onClick={() => nav.openProjectInfo(project.id)}
-            >
-              {project.semester.name} · {project.name}
-            </button>
-          ) : (
-            'Cross-project (execs only)'
-          )}
-          {!isOwner && ownerName && <> · by {ownerName} · read only</>}
-        </div>
-      </div>
-      {chat && isOwner && (
-        <div className="flex gap-1">
-          <Button variant="ghost" onClick={() => setRenaming(chat.title)}>
-            Rename
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              if (!confirm('Delete this chat for everyone on the project? This can’t be undone.'))
-                return;
-              void deleteChat(chat.id).then(onDeleted, (err) => setActionError(String(err)));
-            }}
-          >
-            Delete
-          </Button>
-        </div>
-      )}
-    </div>
+  const title =
+    renaming !== null ? (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!chat || !renaming.trim()) return;
+          void renameChat(chat.id, renaming.trim())
+            .then(() => {
+              setRenaming(null);
+              onChatChanged();
+            })
+            .catch((err) => setActionError(String(err)));
+        }}
+      >
+        <Input
+          autoFocus
+          aria-label="Chat title"
+          className="h-7 max-w-md text-sm font-semibold"
+          value={renaming}
+          onChange={(e) => setRenaming(e.target.value)}
+          onBlur={() => setRenaming(null)}
+          onKeyDown={(e) => e.key === 'Escape' && setRenaming(null)}
+        />
+      </form>
+    ) : (
+      (chat?.title ?? 'New chat')
+    );
+
+  const actions = chat && isOwner && (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label="Chat actions">
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => setRenaming(chat.title)}>
+          <Pencil /> Rename
+        </DropdownMenuItem>
+        <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
+          <Trash2 /> Delete chat
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 
   const empty = !c.loading && c.messages.length === 0 && !busy;
+  const lastIsUser = c.messages.at(-1)?.role === 'user';
+  const err = c.error ? describeError(c.error, ollamaDown) : null;
 
   return (
     <div className="flex h-full flex-col">
-      {header}
-      <div className="flex-1 overflow-y-auto">
-        {c.loading && (
-          <div className="p-6">
-            <Spinner label="Loading chat…" />
-          </div>
-        )}
+      <ProjectScopeHeader
+        title={title}
+        project={scope}
+        role={role}
+        onOpenProject={project ? () => nav.openProjectInfo(project.id) : undefined}
+        actions={actions}
+      />
+      {!isOwner && (
+        <ReadOnlyBanner>
+          {ownerName ? `${ownerName}’s chat` : 'A teammate’s chat'}. Only the person who started a
+          chat can continue it.
+        </ReadOnlyBanner>
+      )}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {c.loading && <LoadingMessages />}
         {empty && (
-          <div className="mx-auto max-w-xl px-6 py-16 text-center text-sm text-slate-500">
-            <p className="text-base font-medium text-slate-700">
-              Ask anything about {project ? project.name : 'any project'}.
-            </p>
-            <p className="mt-2">
-              Answers draw on this project’s notes, earlier chats
-              {project?.drive_folder_id ? ' and its Google Drive folder' : ''}, with numbered
-              sources. Type <kbd className="rounded border px-1">/</kbd> for templates.
-            </p>
-          </div>
+          <EmptyState
+            icon={Sparkles}
+            title={`Ask anything about ${project ? project.name : 'any project'}`}
+            description={
+              <>
+                Answers draw on {scopeDescription(scope)}, with numbered sources you can open. Type{' '}
+                <kbd>/</kbd> for templates.
+              </>
+            }
+          />
         )}
         <MessageList
           messages={c.messages}
           streamText={c.streamText}
           streamSources={c.streamSources}
           searching={c.phase === 'searching'}
+          answering={c.phase === 'answering'}
+          searchingLabel={scopeDescription(scope)}
+          chatModel={chatModel}
           nav={nav}
           lastAssistantFooter={
             isOwner && (
-              <div className="mt-2 flex items-center gap-3 text-xs text-slate-500">
-                <button
-                  type="button"
-                  className="hover:text-slate-800"
+              <div className="mt-3 flex items-center gap-3">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="-ml-2.5 text-muted"
                   onClick={() => void c.regenerate()}
                 >
-                  ↻ Regenerate
-                </button>
-                {c.tokensPerSecond && <span>{c.tokensPerSecond.toFixed(1)} tokens/s</span>}
+                  <RotateCcw /> Regenerate
+                </Button>
+                {c.tokensPerSecond && (
+                  <span className="text-xs text-muted">
+                    {c.tokensPerSecond.toFixed(1)} tokens/s on this laptop
+                  </span>
+                )}
               </div>
             )
           }
         />
-        <div className="mx-auto max-w-3xl space-y-2 px-6 pb-4">
-          {c.warnings.map((w) => (
-            <div
-              key={w}
-              className="flex items-center justify-between rounded-md bg-amber-50 p-2 text-xs text-amber-800"
-            >
-              <span>{w}</span>
-              {c.driveAuthExpired && (
-                <Button
-                  onClick={() => void signInWithGoogle().catch((e) => setActionError(String(e)))}
-                >
-                  Reconnect Google
-                </Button>
-              )}
-            </div>
-          ))}
-          {c.error && (
-            <ErrorNote>
-              {c.error.includes('Failed to fetch') || c.error.includes('Chat failed')
-                ? `${c.error}. Is Ollama running?`
-                : c.error}
-            </ErrorNote>
-          )}
-          {actionError && <ErrorNote>{actionError}</ErrorNote>}
-        </div>
+        {(c.warnings.length > 0 || err || actionError) && (
+          <div className="mx-auto max-w-[768px] space-y-2 px-6 pb-6">
+            {c.warnings.map((w) => (
+              <Notice
+                key={w}
+                tone="warning"
+                action={
+                  c.driveAuthExpired && (
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        void signInWithGoogle().catch((e) => setActionError(String(e)))
+                      }
+                    >
+                      Reconnect Google
+                    </Button>
+                  )
+                }
+              >
+                {w}
+              </Notice>
+            ))}
+            {err && (
+              <ErrorState
+                title={err.title}
+                description={
+                  err.kind === 'other' ? err.description : `${err.description} (${c.error})`
+                }
+                action={
+                  isOwner &&
+                  lastIsUser && (
+                    <Button size="sm" onClick={() => void c.regenerate()}>
+                      <RotateCcw /> Try again
+                    </Button>
+                  )
+                }
+              />
+            )}
+            {actionError && <ErrorState title="That didn’t work" description={actionError} />}
+          </div>
+        )}
       </div>
-      {isOwner ? (
+      {isOwner && (
         <Composer
           busy={busy}
           projectId={projectId}
+          projectName={project?.name ?? null}
           disabled={!chat && !draftProjectId && !access.canCreateCrossProjectChat}
           onSend={(t) => void c.send(t)}
           onStop={c.stop}
         />
-      ) : (
-        <div className="border-t border-slate-200 bg-slate-50 px-6 py-3 text-center text-xs text-slate-500">
-          You’re browsing someone else’s chat (read only).
-        </div>
+      )}
+      {chat && (
+        <ConfirmDialog
+          open={confirmDelete}
+          onOpenChange={setConfirmDelete}
+          title="Delete this chat?"
+          description="It will be deleted for everyone on the project. This can’t be undone."
+          confirmLabel="Delete chat"
+          onConfirm={() => deleteChat(chat.id).then(onDeleted, (e) => setActionError(String(e)))}
+        />
       )}
     </div>
   );

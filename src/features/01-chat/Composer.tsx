@@ -1,6 +1,12 @@
+import { ArrowUp, Lock, Slash, Square } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Button } from '@/lib/ui';
-import { TemplateForm, TemplateMenu } from '../05-prompt-templates/TemplatePicker';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import {
+  TemplateForm,
+  TemplateMenu,
+  type TemplateMenuHandle,
+} from '../05-prompt-templates/TemplatePicker';
 import { extractPlaceholders } from '../05-prompt-templates/templates';
 import type { PromptTemplate } from '../05-prompt-templates/templatesApi';
 
@@ -8,12 +14,14 @@ export function Composer({
   busy,
   disabled,
   projectId,
+  projectName,
   onSend,
   onStop,
 }: {
   busy: boolean;
   disabled?: boolean;
   projectId: string | null;
+  projectName: string | null;
   onSend: (text: string) => void;
   onStop: () => void;
 }) {
@@ -21,6 +29,7 @@ export function Composer({
   const [menuOpen, setMenuOpen] = useState(false);
   const [formFor, setFormFor] = useState<PromptTemplate | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
+  const menuRef = useRef<TemplateMenuHandle>(null);
 
   // "/" at the very start of an empty box opens the template menu; the rest filters it.
   const slashQuery = text.startsWith('/') ? text.slice(1) : null;
@@ -44,68 +53,97 @@ export function Composer({
     }
   };
 
+  const closeMenu = () => {
+    setMenuOpen(false);
+    if (slashQuery !== null) setText('');
+  };
+
   return (
-    <div className="border-t border-slate-200 bg-white px-6 py-3">
-      <div className="relative mx-auto max-w-3xl">
+    <div className="bg-background px-6 pt-2 pb-4">
+      <div className="relative mx-auto max-w-[720px]">
         {showMenu && (
           <TemplateMenu
+            ref={menuRef}
             projectId={projectId}
             query={slashQuery ?? ''}
             onPick={pick}
-            onClose={() => {
-              setMenuOpen(false);
-              if (slashQuery !== null) setText('');
-            }}
+            onClose={closeMenu}
           />
         )}
-        <div className="flex items-end gap-2 rounded-lg border border-slate-300 p-2 focus-within:border-cube-navy">
+        <div
+          className={cn(
+            'rounded-xl border border-border-strong bg-surface transition-[border-color,box-shadow]',
+            'focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/30',
+            disabled && 'opacity-60',
+          )}
+        >
           <textarea
             ref={ref}
-            rows={Math.min(8, Math.max(1, text.split('\n').length))}
-            className="flex-1 resize-none bg-transparent px-1 text-sm outline-none"
+            rows={Math.min(8, Math.max(2, text.split('\n').length))}
+            aria-label="Message"
+            className="block w-full resize-none bg-transparent px-4 pt-3 pb-1 text-sm leading-relaxed outline-none placeholder:text-muted focus-visible:outline-none"
             placeholder={
-              disabled ? 'Read only' : 'Ask about this project…   (type / for templates)'
+              disabled
+                ? 'Read only'
+                : projectName
+                  ? `Ask about ${projectName}…`
+                  : 'Ask across every project…'
             }
             value={text}
             disabled={disabled}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setMenuOpen(false);
-                if (slashQuery !== null) setText('');
+              if (showMenu && (slashQuery !== null || !text) && menuRef.current?.onKey(e.key)) {
+                e.preventDefault();
+                return;
               }
+              if (e.key === 'Escape') closeMenu();
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 submit();
               }
             }}
           />
-          <Button
-            variant="ghost"
-            disabled={disabled}
-            onClick={() => setMenuOpen((o) => !o)}
-            title="Prompt templates"
-          >
-            Templates
-          </Button>
-          {busy ? (
-            <Button variant="danger" onClick={onStop}>
-              Stop
-            </Button>
-          ) : (
+          <div className="flex items-center justify-between gap-2 px-2 pb-2">
             <Button
-              variant="primary"
-              disabled={disabled || !text.trim() || slashQuery !== null}
-              onClick={submit}
+              variant="ghost"
+              size="sm"
+              className="text-muted"
+              disabled={disabled}
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-expanded={showMenu}
             >
-              Send
+              <Slash className="size-3.5" /> Templates
             </Button>
-          )}
+            <div className="flex items-center gap-3">
+              <span className="hidden text-[11px] text-muted md:inline">
+                <kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line
+              </span>
+              {busy ? (
+                <Button size="sm" onClick={onStop} aria-label="Stop generating">
+                  <Square className="size-3 fill-current" /> Stop
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  size="icon-sm"
+                  aria-label="Send"
+                  disabled={disabled || !text.trim() || slashQuery !== null}
+                  onClick={submit}
+                >
+                  <ArrowUp />
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
-        <div className="mt-1 text-[11px] text-slate-400">
-          Runs on this laptop. Saved to this project’s shared history so your team can find it
-          later.
-        </div>
+        <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-muted">
+          <Lock className="size-3" aria-hidden />
+          Runs on this laptop.{' '}
+          {projectName
+            ? `Saved to ${projectName}’s shared history so your team can find it later.`
+            : 'Saved as an exec cross-project chat.'}
+        </p>
       </div>
       {formFor && (
         <TemplateForm

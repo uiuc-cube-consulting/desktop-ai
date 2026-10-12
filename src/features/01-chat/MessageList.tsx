@@ -1,95 +1,54 @@
-import { openUrl } from '@tauri-apps/plugin-opener';
 import { useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import { isTauri } from '@/lib/http';
+import { Markdown } from '@/components/Markdown';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
 import type { Source } from '@/lib/types';
-import { SourceCards, type SourceNav } from '../02-rag/SourceCards';
+import { SourceCards, sourceCardId, type SourceNav } from '../02-rag/SourceCards';
 import type { Message } from './chatApi';
 
-/** Turn [1] into a link we can intercept, so citations highlight their source card. */
-export function linkCitations(text: string, sourceCount: number): string {
-  return text.replace(/\[(\d{1,2})\](?![(:])/g, (_whole, n: string) =>
-    Number(n) >= 1 && Number(n) <= sourceCount ? `[[${n}]](#cite-${n})` : '',
-  );
-}
-
-function Markdown({
-  text,
-  sourceCount,
-  onCite,
-}: {
-  text: string;
-  sourceCount: number;
-  onCite: (n: number) => void;
-}) {
-  return (
-    <div className="prose-chat">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={{
-          a: ({ href, children }) => {
-            if (href?.startsWith('#cite-')) {
-              const n = Number(href.slice(6));
-              return (
-                <button
-                  type="button"
-                  className="mx-0.5 rounded bg-cube-orange/15 px-1 text-xs font-semibold text-cube-navy hover:bg-cube-orange/30"
-                  onClick={() => onCite(n)}
-                >
-                  {n}
-                </button>
-              );
-            }
-            return (
-              <a
-                href={href}
-                className="text-blue-700 underline"
-                onClick={(e) => {
-                  e.preventDefault();
-                  if (href)
-                    void (isTauri() ? openUrl(href) : window.open(href, '_blank', 'noopener'));
-                }}
-              >
-                {children}
-              </a>
-            );
-          },
-        }}
-      >
-        {linkCitations(text, sourceCount)}
-      </ReactMarkdown>
-    </div>
-  );
-}
+export { linkCitations } from '@/components/Markdown';
 
 function AssistantBlock({
+  scope,
   text,
   sources,
+  model,
   nav,
+  streaming = false,
   footer,
 }: {
+  scope: string;
   text: string;
   sources: Source[];
+  model?: string | null;
   nav: SourceNav;
+  streaming?: boolean;
   footer?: React.ReactNode;
 }) {
-  const [highlight, setHighlight] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<number | null>(null);
   return (
-    <div>
+    <article aria-label="Assistant answer">
+      <div className="mb-1.5 flex items-center gap-1.5 text-xs">
+        <span aria-hidden className="inline-block size-2 rounded-[2px] bg-gold" />
+        <span className="font-semibold">CUBE AI</span>
+        {model && <span className="font-mono text-[11px] text-muted">{model}</span>}
+      </div>
       <Markdown
         text={text}
         sourceCount={sources.length}
+        streaming={streaming}
+        onCiteHover={setHovered}
         onCite={(n) => {
-          setHighlight(n);
+          setPinned(n);
           document
-            .getElementById(`cite-${n}`)
+            .getElementById(sourceCardId(scope, n))
             ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }}
       />
-      <SourceCards sources={sources} highlighted={highlight} nav={nav} />
+      <SourceCards sources={sources} scope={scope} highlighted={hovered ?? pinned} nav={nav} />
       {footer}
-    </div>
+    </article>
   );
 }
 
@@ -98,6 +57,9 @@ export function MessageList({
   streamText,
   streamSources,
   searching,
+  answering,
+  searchingLabel,
+  chatModel,
   nav,
   lastAssistantFooter,
 }: {
@@ -105,39 +67,59 @@ export function MessageList({
   streamText: string;
   streamSources: Source[];
   searching: boolean;
+  /** Sources found, waiting for the model's first token. */
+  answering: boolean;
+  /** e.g. "Acme Retail chats, notes and Drive folder" */
+  searchingLabel: string;
+  chatModel: string;
   nav: SourceNav;
   lastAssistantFooter?: React.ReactNode;
 }) {
   const lastAssistant = messages.map((m) => m.role).lastIndexOf('assistant');
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-6 py-6">
+    <div className="mx-auto max-w-[768px] space-y-8 px-6 py-8">
       {messages.map((m, i) =>
         m.role === 'user' ? (
           <div key={m.id} className="flex justify-end">
-            <div className="max-w-[85%] whitespace-pre-wrap rounded-lg bg-cube-navy px-4 py-2 text-sm text-white">
+            <div className="max-w-[85%] rounded-xl rounded-br-sm border border-border bg-subtle px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap">
               {m.content}
             </div>
           </div>
         ) : (
-          <div key={m.id} className="text-sm leading-relaxed">
-            <AssistantBlock
-              text={m.content}
-              sources={m.sources}
-              nav={nav}
-              footer={
-                i === lastAssistant && !streamText && !searching ? lastAssistantFooter : undefined
-              }
-            />
-          </div>
+          <AssistantBlock
+            key={m.id}
+            scope={m.id}
+            text={m.content}
+            sources={m.sources}
+            model={m.model}
+            nav={nav}
+            footer={
+              i === lastAssistant && !streamText && !searching ? lastAssistantFooter : undefined
+            }
+          />
         ),
       )}
       {searching && (
-        <div className="text-sm text-slate-500">Searching project chats, notes and Drive…</div>
+        <div className="space-y-3" aria-live="polite">
+          <Spinner label={`Searching ${searchingLabel}…`} />
+          <Skeleton className="h-3.5 w-11/12" />
+          <Skeleton className="h-3.5 w-3/4" />
+        </div>
+      )}
+      {answering && !streamText && (
+        <div aria-live="polite">
+          <Spinner label={`Writing an answer with ${chatModel} on this laptop…`} />
+        </div>
       )}
       {streamText && (
-        <div className="text-sm leading-relaxed">
-          <AssistantBlock text={streamText} sources={streamSources} nav={nav} />
-        </div>
+        <AssistantBlock
+          scope="streaming"
+          text={streamText}
+          sources={streamSources}
+          model={chatModel}
+          nav={nav}
+          streaming
+        />
       )}
     </div>
   );

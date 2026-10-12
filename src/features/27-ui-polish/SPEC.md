@@ -1,26 +1,28 @@
-# 27 · UI polish: dark mode, shortcuts, empty & loading states
+# 27 · UI polish: dark-mode toggle + audit, keyboard shortcuts, motion
 
 > Status: **Not started** · Issue #17 · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `good first issue`
 
 ## Problem
 Small things make a daily tool pleasant.
 
+## Already done (design-system PR)
+The design pass shipped tokens with a **dark theme that follows the OS**, skeleton loaders, and empty/error/read-only states on every screen, plus a component library and UI gallery. See [docs/UI_GUIDELINES.md](../../../docs/UI_GUIDELINES.md). This issue covers only what's left.
+
 ## What to build
-Dark mode (follow the OS), keyboard shortcuts, and better empty and loading states.
+A manual light/dark/system toggle with a full dark-mode audit, keyboard shortcuts, and a little motion polish.
 
 ## User story
 As a heavy user, I want ⌘N for a new chat, ⌘K to jump to a project, and a dark theme at night.
 
 ## Acceptance criteria
-- [ ] Dark mode via Tailwind `dark:` variants following `prefers-color-scheme`; sidebar, chat, notes, modals, source cards all readable
-- [ ] Shortcuts: ⌘/Ctrl+N new chat, ⌘/Ctrl+K quick switcher (projects + chats), Esc closes dialogs, ⌘/Ctrl+, settings; a `?` overlay listing them
-- [ ] Skeleton loaders for chat history and notes instead of spinners
-- [ ] Empty states for: no projects, project with no chats, no notes (lead vs consultant wording)
-- [ ] No layout jumps while streaming
+- [ ] Theme toggle in Settings (System / Light / Dark) that sets `data-theme` on `<html>` and remembers it per laptop. `tokens.css` already switches on `[data-theme]`, and the UI gallery has a working example.
+- [ ] Dark-mode audit: screenshot every screen in dark mode, fix anything low-contrast (check AA with the token pairs), and add any missing dark token values to `src/styles/tokens.css` only
+- [ ] Shortcuts: ⌘/Ctrl+N new chat, ⌘/Ctrl+K quick switcher (projects + chats, built on the existing `Command` component), ⌘/Ctrl+, settings, and a `?` overlay listing them. (Esc already closes dialogs and the template menu.)
+- [ ] Motion polish: subtle enter animations for messages and source cards, sidebar collapse transition, no layout jumps while streaming; respect `prefers-reduced-motion` (already global in `index.css`)
 
 ## Files you'll likely touch
-- `src/index.css`
-- `src/lib/ui.tsx`
+- `src/styles/tokens.css` (dark values only)
+- `src/features/06-setup-and-models/SettingsPage.tsx` (toggle)
 - `src/App.tsx`
 - `src/features/01-chat/*`
 - `src/features/04-project-notes/*`
@@ -40,7 +42,8 @@ Vitest for any shortcut-matching helper; screenshots (light + dark) in the PR.
 Always: `npm run typecheck && npm run lint && npm test`, and `npm run test:db` if you touched `supabase/`.
 
 ## Gotchas
-- Tailwind v4: dark mode is configured in CSS (`@custom-variant dark`), not tailwind.config.js
+- Tailwind v4: dark mode is configured in CSS (`@custom-variant dark` in `src/index.css`), not tailwind.config.js. Prefer fixing tokens over adding `dark:` classes.
+- Use only tokens; `npm run lint` rejects raw colors outside `tokens.css`.
 
 ## Read first
 - [docs/ARCHITECTURE.md](../../../docs/ARCHITECTURE.md)

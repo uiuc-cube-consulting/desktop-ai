@@ -1,20 +1,29 @@
+import { Download, FileQuestion, Lock, Plus, Settings2, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ErrorState, Notice } from './components/ErrorState';
+import { Logo, LogoMark } from './components/Logo';
+import type { RoleKind } from './components/RoleBadge';
+import { Button } from './components/ui/button';
+import { Toaster, toast } from './components/ui/sonner';
+import { Spinner } from './components/ui/spinner';
+import { TooltipProvider } from './components/ui/tooltip';
 import { defaultProjectForNewChat } from './lib/access';
 import { isAppVersionSupported } from './lib/config';
-import { SessionProvider, useSession, type Project } from './lib/session';
+import { SessionProvider, useSession } from './lib/session';
 import { supabaseConfigured } from './lib/supabase';
-import { Button, ErrorNote, Spinner } from './lib/ui';
+import { useOnline } from './lib/useOnline';
 import { APP_VERSION } from './lib/version';
 import { listVisibleChats, ownerNames, type Chat } from './features/01-chat/chatApi';
 import { ChatView } from './features/01-chat/ChatView';
 import { NewChatPicker } from './features/01-chat/NewChatPicker';
+import { ProjectPage } from './features/01-chat/ProjectPage';
 import { Sidebar, type Selection } from './features/01-chat/Sidebar';
 import { buildSidebar } from './features/01-chat/sidebarModel';
-import { ProjectInfo } from './features/04-project-notes/ProjectInfo';
 import { FirstRun } from './features/06-setup-and-models/FirstRun';
 import { setupFlag } from './features/06-setup-and-models/modelManager';
 import { SettingsPage } from './features/06-setup-and-models/SettingsPage';
 import { useBackgroundModelSync } from './features/06-setup-and-models/useBackgroundModelSync';
+import { useOllamaHealth } from './features/06-setup-and-models/useOllamaHealth';
 import { checkForUpdate } from './features/06-setup-and-models/updater';
 
 type View =
@@ -26,83 +35,45 @@ type View =
 
 let draftCounter = 0;
 
-function CenteredMessage({ title, children }: { title: string; children?: React.ReactNode }) {
+function Home({ onNewChat }: { onNewChat: () => void }) {
+  const facts = [
+    {
+      icon: Lock,
+      title: 'Runs on this laptop',
+      body: 'Prompts and client files are processed locally, never by an AI company.',
+    },
+    {
+      icon: Sparkles,
+      title: 'Knows your project',
+      body: 'Answers draw on the project’s notes, earlier chats and Drive folder.',
+    },
+    {
+      icon: FileQuestion,
+      title: 'Shows its sources',
+      body: 'Every answer is numbered back to where it came from.',
+    },
+  ];
   return (
-    <div className="flex h-full items-center justify-center p-8">
-      <div className="max-w-md space-y-3 text-center">
-        <h1 className="text-xl font-semibold text-cube-navy">{title}</h1>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function ProjectPage({
-  project,
-  tab,
-  chats,
-  names,
-  canStartChat,
-  onTab,
-  onOpenChat,
-  onNewChat,
-}: {
-  project: Project;
-  tab: 'chats' | 'info';
-  chats: Chat[];
-  names: Map<string, string>;
-  canStartChat: boolean;
-  onTab: (t: 'chats' | 'info') => void;
-  onOpenChat: (id: string) => void;
-  onNewChat: () => void;
-}) {
-  return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-slate-200 px-6 pt-3">
-        <div>
-          <h1 className="font-semibold">{project.name}</h1>
-          <div className="flex gap-4 pt-2 text-sm">
-            {(['chats', 'info'] as const).map((t) => (
-              <button
-                type="button"
-                key={t}
-                onClick={() => onTab(t)}
-                className={`border-b-2 pb-2 ${tab === t ? 'border-cube-orange font-medium' : 'border-transparent text-slate-500'}`}
-              >
-                {t === 'chats' ? 'Chats' : 'Project info'}
-              </button>
-            ))}
-          </div>
+    <div className="flex h-full items-center justify-center overflow-y-auto p-8">
+      <div className="w-full max-w-2xl">
+        <LogoMark className="mb-5 size-11 text-xs" />
+        <h1 className="text-2xl font-bold tracking-tight">Your private consulting assistant</h1>
+        <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted">
+          Ask about your engagement and get answers grounded in your team’s work. Chats are saved to
+          the project so teammates can build on them.
+        </p>
+        <Button variant="primary" size="lg" className="mt-6" onClick={onNewChat}>
+          <Plus /> Start a new chat
+        </Button>
+        <div className="mt-10 grid gap-3 sm:grid-cols-3">
+          {facts.map((f) => (
+            <div key={f.title} className="rounded-lg border border-border p-4">
+              <f.icon className="mb-2 size-4 text-gold-deep" aria-hidden />
+              <div className="text-ui font-semibold">{f.title}</div>
+              <div className="mt-1 text-xs leading-relaxed text-muted">{f.body}</div>
+            </div>
+          ))}
         </div>
-        {canStartChat && (
-          <Button variant="primary" onClick={onNewChat}>
-            New chat in this project
-          </Button>
-        )}
-      </div>
-      <div className="flex-1 overflow-y-auto">
-        {tab === 'info' ? (
-          <ProjectInfo key={project.id} project={project} />
-        ) : (
-          <div className="mx-auto max-w-3xl divide-y divide-slate-100 p-6">
-            {chats.length === 0 && (
-              <p className="text-sm text-slate-500">No chats in this project yet.</p>
-            )}
-            {chats.map((c) => (
-              <button
-                type="button"
-                key={c.id}
-                onClick={() => onOpenChat(c.id)}
-                className="block w-full py-3 text-left hover:bg-slate-50"
-              >
-                <div className="text-sm font-medium">{c.title}</div>
-                <div className="text-xs text-slate-500">
-                  {names.get(c.owner_id) ?? '…'} · {new Date(c.updated_at).toLocaleString()}
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
@@ -110,17 +81,25 @@ function ProjectPage({
 
 function Main() {
   const s = useSession();
+  const online = useOnline();
   const [chats, setChats] = useState<Chat[]>([]);
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [view, setView] = useState<View>({ kind: 'empty' });
   const [picker, setPicker] = useState(false);
   const [updateVersion, setUpdateVersion] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const sync = useBackgroundModelSync(s.config, true);
+  const health = useOllamaHealth(sync.chatModel, Boolean(sync.pulling));
 
   const reloadChats = useCallback(async () => {
-    const list = await listVisibleChats();
-    setChats(list);
-    setNames(await ownerNames([...new Set(list.map((c) => c.owner_id))]));
+    try {
+      const list = await listVisibleChats();
+      setChats(list);
+      setNames(await ownerNames([...new Set(list.map((c) => c.owner_id))]));
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : String(e));
+    }
   }, []);
 
   useEffect(() => {
@@ -134,6 +113,9 @@ function Main() {
 
   const projectsById = useMemo(() => new Map(s.projects.map((p) => [p.id, p])), [s.projects]);
   const memberIds = useMemo(() => new Set(s.memberships.map((m) => m.projectId)), [s.memberships]);
+  const roleFor = (projectId: string): RoleKind =>
+    s.memberships.find((m) => m.projectId === projectId)?.role ??
+    (s.access.isExec ? 'exec' : 'readonly');
   const sidebar = useMemo(
     () =>
       buildSidebar({
@@ -167,7 +149,10 @@ function Main() {
     const pid = defaultProjectForNewChat(s.memberships, recent);
     if (pid) startDraft(pid);
     else if (fileable.length > 0) setPicker(true);
-    else alert('You’re not on a project this semester yet. Ask an exec to add you.');
+    else
+      toast.warning('You’re not on a project this semester yet', {
+        description: 'Ask an exec to add you to your project team.',
+      });
   };
 
   const openChat = (chatId: string) => setView({ kind: 'chat', chatId, key: chatId });
@@ -203,19 +188,29 @@ function Main() {
         tab={view.tab}
         chats={chats.filter((c) => c.project_id === project.id)}
         names={names}
+        role={roleFor(project.id)}
         canStartChat={s.access.canFileChatIn(project.id)}
         onTab={(tab) => setView({ ...view, tab })}
         onOpenChat={openChat}
         onNewChat={() => startDraft(project.id)}
       />
     ) : (
-      <CenteredMessage title="Project not found" />
+      <ErrorState
+        layout="page"
+        tone="warning"
+        title="Project not found"
+        description="It may have been archived, or you no longer have access."
+      />
     );
   } else if (view.kind === 'chat' || view.kind === 'draft') {
     const chat = view.kind === 'chat' ? (chats.find((c) => c.id === view.chatId) ?? null) : null;
     const projectId = chat ? chat.project_id : view.kind === 'draft' ? view.projectId : null;
     if (view.kind === 'chat' && !chat) {
-      content = <CenteredMessage title="Loading chat…" />;
+      content = (
+        <div className="flex h-full items-center justify-center">
+          <Spinner label="Loading chat…" />
+        </div>
+      );
     } else {
       content = (
         <ChatView
@@ -223,7 +218,9 @@ function Main() {
           chat={chat}
           draftProjectId={view.kind === 'draft' ? view.projectId : undefined}
           project={projectId ? (projectsById.get(projectId) ?? null) : null}
+          role={projectId ? roleFor(projectId) : 'exec'}
           chatModel={sync.chatModel}
+          ollamaDown={health === 'down'}
           ownerName={chat ? names.get(chat.owner_id) : undefined}
           nav={nav}
           onChatCreated={(c) => {
@@ -239,50 +236,91 @@ function Main() {
       );
     }
   } else {
-    content = (
-      <CenteredMessage title="Your private consulting assistant">
-        <p className="text-sm text-slate-600">
-          The model runs on this laptop, so prompts and client documents never go to an AI company.
-          Chats are shared with your project team.
-        </p>
-        <Button variant="primary" onClick={newChat}>
-          Start a new chat
-        </Button>
-      </CenteredMessage>
-    );
+    content = <Home onNewChat={newChat} />;
   }
 
   return (
     <div className="flex h-full">
-      <Sidebar model={sidebar} selection={selection} onSelect={onSelect} onNewChat={newChat} />
-      <main className="flex min-w-0 flex-1 flex-col">
+      <Sidebar
+        model={sidebar}
+        selection={selection}
+        onSelect={onSelect}
+        onNewChat={newChat}
+        status={{
+          state: health,
+          model: sync.chatModel,
+          progress: sync.pulling?.progress?.fraction ?? null,
+          onFix: () => setView({ kind: 'settings' }),
+        }}
+      />
+      <main className="flex min-w-0 flex-1 flex-col bg-background">
+        {!online && (
+          <Notice tone="offline" className="rounded-none border-x-0 border-t-0">
+            You’re offline. The model still runs locally, but chats can’t be loaded or saved until
+            you reconnect.
+          </Notice>
+        )}
+        {online && loadError && (
+          <Notice
+            tone="error"
+            className="rounded-none border-x-0 border-t-0"
+            action={
+              <Button size="sm" onClick={() => void reloadChats()}>
+                Try again
+              </Button>
+            }
+          >
+            Can’t reach CUBE’s database, so your chats didn’t load. ({loadError})
+          </Notice>
+        )}
         {sync.pulling && (
-          <div className="bg-amber-50 px-4 py-1 text-center text-xs text-amber-800">
-            Downloading {sync.pulling.model} in the background
-            {sync.pulling.progress?.fraction != null &&
-              ` (${Math.round(sync.pulling.progress.fraction * 100)}%)`}
-            …
-          </div>
+          <Notice tone="warning" className="rounded-none border-x-0 border-t-0">
+            <span className="inline-flex items-center gap-1.5">
+              <Download className="size-3.5" aria-hidden />
+              Downloading {sync.pulling.model} in the background
+              {sync.pulling.progress?.fraction != null &&
+                ` (${Math.round(sync.pulling.progress.fraction * 100)}%)`}
+              . You can keep working.
+            </span>
+          </Notice>
         )}
         {updateVersion && view.kind !== 'settings' && (
-          <button
-            type="button"
-            className="bg-blue-50 px-4 py-1 text-center text-xs text-blue-800"
-            onClick={() => setView({ kind: 'settings' })}
+          <Notice
+            tone="info"
+            className="rounded-none border-x-0 border-t-0"
+            action={
+              <Button size="sm" onClick={() => setView({ kind: 'settings' })}>
+                Open Settings
+              </Button>
+            }
           >
-            Version {updateVersion} is available. Open Settings to install.
-          </button>
+            Version {updateVersion} is available.
+          </Notice>
         )}
         <div className="min-h-0 flex-1">{content}</div>
       </main>
       {picker && (
         <NewChatPicker
           projects={fileable}
+          roleFor={roleFor}
           allowCrossProject={s.access.canCreateCrossProjectChat}
           onPick={startDraft}
           onClose={() => setPicker(false)}
         />
       )}
+    </div>
+  );
+}
+
+function FullScreen({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex h-full flex-col bg-subtle">
+      <div className="px-6 py-4">
+        <Logo />
+      </div>
+      <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto px-6 pb-10">
+        <div className="w-full max-w-xl">{children}</div>
+      </div>
     </div>
   );
 }
@@ -293,19 +331,28 @@ function Shell() {
 
   if (!supabaseConfigured) {
     return (
-      <CenteredMessage title="Supabase isn’t configured">
-        <ErrorNote>
-          Copy .env.example to .env, fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, and
-          restart. See SETUP.md.
-        </ErrorNote>
-      </CenteredMessage>
+      <FullScreen>
+        <ErrorState
+          layout="page"
+          icon={Settings2}
+          title="Supabase isn’t configured"
+          description={
+            <>
+              Copy <code>.env.example</code> to <code>.env</code>, fill in{' '}
+              <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>, and restart.
+              See SETUP.md.
+            </>
+          }
+        />
+      </FullScreen>
     );
   }
   if (s.loading)
     return (
-      <CenteredMessage title="CUBE Desktop AI">
-        <Spinner label="Loading…" />
-      </CenteredMessage>
+      <div className="flex h-full flex-col items-center justify-center gap-4 bg-subtle">
+        <Logo />
+        <Spinner label="Loading your projects…" />
+      </div>
     );
   if (!setupDone || !s.session) {
     return (
@@ -314,24 +361,37 @@ function Shell() {
   }
   if (s.notAllowed) {
     return (
-      <CenteredMessage title="Your account doesn’t have access yet">
-        <p className="text-sm text-slate-600">
-          {s.session.user.email} isn’t on the CUBE allowlist, or has been deactivated. Ask an exec
-          to add you, then sign in again.
-        </p>
-        <Button onClick={() => void s.signOut()}>Sign out</Button>
-      </CenteredMessage>
+      <FullScreen>
+        <ErrorState
+          layout="page"
+          icon={Lock}
+          tone="warning"
+          title="Your account doesn’t have access yet"
+          description={
+            <>
+              <strong className="text-fg">{s.session.user.email}</strong> isn’t on the CUBE
+              allowlist, or has been deactivated. Ask an exec to add you, then sign in again.
+            </>
+          }
+          action={<Button onClick={() => void s.signOut()}>Sign out</Button>}
+        />
+      </FullScreen>
     );
   }
   if (!isAppVersionSupported(APP_VERSION, s.config)) {
     return (
-      <CenteredMessage title="Please update CUBE Desktop AI">
-        <p className="text-sm text-slate-600">
-          This version ({APP_VERSION}) is older than the minimum ({s.config.minAppVersion}) set by
-          the execs.
-        </p>
-        <SettingsPage chatModel={s.config.chatModel} />
-      </CenteredMessage>
+      <FullScreen>
+        <ErrorState
+          layout="page"
+          icon={Download}
+          tone="info"
+          title="Please update CUBE Desktop AI"
+          description={`This version (${APP_VERSION}) is older than the minimum (${s.config.minAppVersion}) set by the execs.`}
+        />
+        <div className="rounded-lg border border-border bg-background">
+          <SettingsPage chatModel={s.config.chatModel} />
+        </div>
+      </FullScreen>
     );
   }
   return <Main />;
@@ -339,8 +399,11 @@ function Shell() {
 
 export default function App() {
   return (
-    <SessionProvider>
-      <Shell />
-    </SessionProvider>
+    <TooltipProvider>
+      <SessionProvider>
+        <Shell />
+      </SessionProvider>
+      <Toaster />
+    </TooltipProvider>
   );
 }

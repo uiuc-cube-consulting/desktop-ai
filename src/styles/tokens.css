@@ -1,0 +1,216 @@
+/*
+ * CUBE design tokens. THE ONLY FILE IN src/ THAT MAY CONTAIN RAW COLOR VALUES.
+ * (scripts/check-ui-tokens.mjs enforces this in `npm run lint`.)
+ *
+ * Palette source: uiuc-cube-consulting/website app/globals.css. Approved CUBE colors are
+ * #FFFFFF #AD8ED4 #5A1CA9 #3E1370 #DFAE3E #B2B2B2; everything else here is a warm neutral
+ * from the website or a tint derived from those. Don't add new hues (red/green for
+ * error/success are the only exceptions, kept muted).
+ *
+ * Contrast notes (WCAG AA; ratios also listed in docs/UI_GUIDELINES.md):
+ *   --gold on white is 2.05:1, so gold is NEVER text on light grounds. Gold is a fill.
+ *   --gold-deep (#a87c1c) is 3.77:1 on white / 3.29:1 on cream: large text and icons only.
+ *   --gold-text (#7d5b12) is 5.42:1 on cream: use it for small gold-colored text.
+ *
+ * Usage guide: docs/UI_GUIDELINES.md. Live examples: the dev-only UI gallery (/#/dev/ui).
+ */
+
+:root {
+  /* Grounds */
+  --bg: #ffffff; /* main content */
+  --bg-subtle: #f6efde; /* cream: sidebar, soft panels */
+  --bg-subtle-hover: #efe6cf; /* hover/selected on cream */
+  --bg-hover: #faf6ec; /* hover on white */
+  --surface: #ffffff; /* cards, popovers, dialogs */
+  --bg-dark: #15110b;
+  --bg-dark-2: #1c1610;
+
+  /* Text */
+  --fg: #15110b;
+  --fg-on-dark: #f4ecd9;
+  --muted: #6b6357; /* secondary text: 5.9:1 on white, 5.2:1 on cream */
+
+  /* Lines */
+  --border: #e7e2d3;
+  --border-strong: #d3cab3; /* inputs, so fields read as fields */
+
+  /* Gold: the single most important action + active state. Use sparingly. */
+  --gold: #dfae3e;
+  --gold-soft: #ecc978;
+  --gold-deep: #a87c1c;
+  --gold-text: #7d5b12;
+  --gold-tint: #fbf1d8;
+  --on-gold: #15110b; /* text on gold fills: 9.2:1 */
+
+  /* CUBE purple: links, citations, secondary accent */
+  --brand: #5a1ca9;
+  --brand-deep: #3e1370;
+  --brand-tint: #efe8f8;
+  --lavender: #ad8ed4;
+  --grey: #b2b2b2; /* disabled + decorative only, never text */
+
+  /* Status (muted on purpose) */
+  --danger: #a8322d;
+  --danger-tint: #fbecea;
+  --success: #356b41;
+  --success-tint: #eaf3ec;
+  --warning: var(--gold-text);
+  --warning-tint: var(--gold-tint);
+
+  /* Dots in the status pill (decorative, paired with text) */
+  --dot-ok: #3f9b55;
+  --dot-warn: var(--gold);
+  --dot-error: #c8443d;
+
+  --overlay: rgb(21 17 11 / 0.4);
+  --code-bg: #1c1610;
+  --code-fg: #f4ecd9;
+
+  --radius: 8px;
+  --elevation-pop: 0 8px 24px -6px rgb(21 17 11 / 0.14), 0 2px 6px -2px rgb(21 17 11 / 0.08);
+}
+
+/*
+ * Dark theme: follows the OS. A manual toggle (issue #17) sets data-theme="light"|"dark"
+ * on <html>; both selectors below are already wired for it.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #15110b;
+    --bg-subtle: #1c1610;
+    --bg-subtle-hover: #2a2219;
+    --bg-hover: #211a13;
+    --surface: #211a13;
+    --fg: #f4ecd9;
+    --muted: #b3a892;
+    --border: #33291e;
+    --border-strong: #4a3d2c;
+    --gold-deep: #ecc978;
+    --gold-text: #ecc978;
+    --gold-tint: #2e2413;
+    --brand: #ad8ed4;
+    --brand-deep: #c9b3e6;
+    --brand-tint: #2a2036;
+    --danger: #e07a72;
+    --danger-tint: #33191a;
+    --success: #7fbf8c;
+    --success-tint: #17271b;
+    --overlay: rgb(0 0 0 / 0.55);
+    --code-bg: #0e0b07;
+    --elevation-pop: 0 8px 24px -6px rgb(0 0 0 / 0.5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #15110b;
+  --bg-subtle: #1c1610;
+  --bg-subtle-hover: #2a2219;
+  --bg-hover: #211a13;
+  --surface: #211a13;
+  --fg: #f4ecd9;
+  --muted: #b3a892;
+  --border: #33291e;
+  --border-strong: #4a3d2c;
+  --gold-deep: #ecc978;
+  --gold-text: #ecc978;
+  --gold-tint: #2e2413;
+  --brand: #ad8ed4;
+  --brand-deep: #c9b3e6;
+  --brand-tint: #2a2036;
+  --danger: #e07a72;
+  --danger-tint: #33191a;
+  --success: #7fbf8c;
+  --success-tint: #17271b;
+  --overlay: rgb(0 0 0 / 0.55);
+  --code-bg: #0e0b07;
+  --elevation-pop: 0 8px 24px -6px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+/*
+ * Tailwind mapping. The default Tailwind palette is switched off (--color-*: initial), so
+ * `bg-slate-100` and friends simply don't exist; use these names instead.
+ */
+@theme inline {
+  --color-*: initial;
+
+  /* CUBE names: prefer these in app code */
+  --color-background: var(--bg);
+  --color-subtle: var(--bg-subtle);
+  --color-subtle-hover: var(--bg-subtle-hover);
+  --color-hover: var(--bg-hover);
+  --color-surface: var(--surface);
+  --color-dark: var(--bg-dark);
+  --color-dark-2: var(--bg-dark-2);
+  --color-fg: var(--fg);
+  --color-fg-on-dark: var(--fg-on-dark);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-deep: var(--gold-deep);
+  --color-gold-text: var(--gold-text);
+  --color-gold-tint: var(--gold-tint);
+  --color-on-gold: var(--on-gold);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-tint: var(--brand-tint);
+  --color-lavender: var(--lavender);
+  --color-grey: var(--grey);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-dot-ok: var(--dot-ok);
+  --color-dot-warn: var(--dot-warn);
+  --color-dot-error: var(--dot-error);
+  --color-overlay: var(--overlay);
+  --color-code: var(--code-bg);
+  --color-code-fg: var(--code-fg);
+
+  /* shadcn/ui aliases, so components added later with `npx shadcn add` pick up the theme */
+  --color-foreground: var(--fg);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--gold);
+  --color-primary-foreground: var(--on-gold);
+  --color-secondary: var(--bg-subtle);
+  --color-secondary-foreground: var(--fg);
+  --color-accent: var(--bg-subtle);
+  --color-accent-foreground: var(--fg);
+  --color-muted-foreground: var(--muted);
+  --color-destructive: var(--danger);
+  --color-input: var(--border-strong);
+  --color-ring: var(--gold);
+
+  /* Type: one family (Archivo), hierarchy by size/weight/tracking. Scale 12/13/14/16/20/24. */
+  --font-sans: 'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-ui: 13px;
+  --text-ui--line-height: 18px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+
+  /* Radii: 6px controls, 8px cards/dialogs */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: var(--radius);
+  --radius-xl: 12px;
+
+  --shadow-pop: var(--elevation-pop);
+}

@@ -132,3 +132,21 @@
 .prose-chat pre code {
   @apply bg-transparent p-0;
 }
+
+/* Streaming cursor: a gold caret after the last block while an answer is being written. */
+.is-streaming > :last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  border-radius: 1px;
+  background: var(--gold);
+  animation: cube-caret 1s steps(1) infinite;
+}
+@keyframes cube-caret {
+  50% {
+    opacity: 0;
+  }
+}

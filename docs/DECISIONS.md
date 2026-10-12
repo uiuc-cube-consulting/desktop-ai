@@ -123,3 +123,23 @@ TypeScript is pinned to 6.0.x because `typescript-eslint` doesn't support TS 7 y
 
 `@fontsource/archivo` (latin + latin-ext, weights 400–800) is bundled into the app.
 **Why:** It's a privacy-first desktop app. It shouldn't contact Google on every launch, and it must render correctly offline. Tauri's CSP (`default-src 'self'`) would block Google Fonts anyway.
+
+## 2026-10-11: App-level shared components in `src/components/`
+
+The library has two layers:
+- **Primitives** in `src/components/ui/`: shadcn/Radix plus `Spinner` and `Progress`.
+- **App pieces** in `src/components/`: `StatusPill`, `RoleBadge`, `ProjectScopeHeader`, `SourceCard`, `CitationMarker`, `Markdown`, `EmptyState`, `ErrorState`/`Notice`, `ReadOnlyBanner`, `PageHeader`, `ConfirmDialog` and `Logo`.
+
+These app pieces are **presentational**: props in, no Supabase or Ollama calls. That way they render in the UI gallery with fake data, and features wire them up.
+Two additions were not in the original list: `ConfirmDialog` replaces `window.confirm()`, and `Notice` is a one-line form of `ErrorState`.
+**Status pill:** a new `useOllamaHealth` hook keeps polling, every 20s while up and every 4s while down. That way the pill goes red if Ollama quits mid-session. `useOllamaStatus`, which stops once Ollama is found, is unchanged and still drives first-run setup.
+
+## 2026-10-11: Error messages are classified for display, not changed
+
+`describeError()` (`src/lib/format.ts`) maps raw messages to a title and a next step:
+- Ollama down → "Open the Ollama app"
+- network → "Check your connection"
+- expired session → "Sign in again"
+- anything else → shown as-is
+
+It uses the live Ollama health check to disambiguate the browser's generic "Failed to fetch". The errors and how they're thrown are unchanged.

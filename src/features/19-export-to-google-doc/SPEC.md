@@ -1,6 +1,6 @@
 # 19 · Export chat / answer to Google Doc
 
-> Status: **Not started** · Labels: `type: feature`, `area: drive`, `area: chat`, `difficulty: medium`
+> Status: **Not started** · Issue #9 · Labels: `type: feature`, `area: drive`, `area: chat`, `difficulty: medium`
 
 ## Problem
 Answers usually end up in a deliverable; copy-paste loses formatting and sources.

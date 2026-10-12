@@ -21,7 +21,7 @@ Ground answers in the project's own notes, chats and Drive files, with visible, 
 See DECISIONS: retrieval scope, SECURITY INVOKER search, trigger-set project_id, small-model guardrails.
 
 ## What's left
-- Re-embed **chat** chunks after an `embed_model` change (notes already backfill). Suggested: a backfill like notes, run per chat owner.
+- Re-embed **chat** chunks after an `embed_model` change: [#23](https://github.com/uiuc-cube-consulting/desktop-ai/issues/23).
 - Hybrid search (keyword + vector) and re-ranking.
 - Answer feedback + retrieval eval set (team issues) to measure quality.
 - Prevent bad answers from being indexed (e.g. only index answers with a 👍 or with ≥1 source). Needs the feedback feature.

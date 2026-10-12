@@ -1,6 +1,6 @@
 # 12 · Teams/SharePoint connector
 
-> Status: **Not started** · Labels: `type: feature`, `area: teams`, `difficulty: hard`, `needs decision`
+> Status: **Not started** · Issue #2 · Labels: `type: feature`, `area: teams`, `difficulty: hard`, `needs decision`
 
 ## Problem
 Some clients share files through Teams rather than Drive. Consultants can't use those files with the assistant today.

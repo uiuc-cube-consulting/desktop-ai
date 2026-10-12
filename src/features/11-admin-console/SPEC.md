@@ -1,6 +1,6 @@
 # 11 · Admin console for execs
 
-> Status: **Not started** · Labels: `type: feature`, `area: ui`, `area: supabase`, `difficulty: medium`, `priority: high`
+> Status: **Not started** · Issue #1 · Labels: `type: feature`, `area: ui`, `area: supabase`, `difficulty: medium`, `priority: high`
 
 ## Problem
 Today every org change (adding a member, starting a project, linking a Drive folder) means an exec writing SQL in the Supabase dashboard (SETUP.md Part B §3). That's error-prone and doesn't scale to a whole semester of onboarding.

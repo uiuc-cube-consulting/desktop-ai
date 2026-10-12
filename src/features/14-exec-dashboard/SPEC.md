@@ -1,6 +1,6 @@
 # 14 · Exec dashboard & org-wide search
 
-> Status: **Not started** · Labels: `type: feature`, `area: ui`, `area: rag`, `difficulty: medium`
+> Status: **Not started** · Issue #4 · Labels: `type: feature`, `area: ui`, `area: rag`, `difficulty: medium`
 
 ## Problem
 Execs oversee every project but today can only browse one project at a time.

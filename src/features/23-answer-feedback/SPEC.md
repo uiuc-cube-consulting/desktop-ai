@@ -1,6 +1,6 @@
 # 23 · Answer feedback (thumbs up/down)
 
-> Status: **Not started** · Labels: `type: feature`, `area: chat`, `area: rag`, `difficulty: easy`, `good first issue`
+> Status: **Not started** · Issue #13 · Labels: `type: feature`, `area: chat`, `area: rag`, `difficulty: easy`, `good first issue`
 
 ## Problem
 We have no signal on answer quality, and bad answers currently get indexed and can resurface.

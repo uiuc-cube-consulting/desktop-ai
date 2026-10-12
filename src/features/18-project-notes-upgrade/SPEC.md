@@ -1,6 +1,6 @@
 # 18 · Project notes upgrade
 
-> Status: **Not started** · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `difficulty: medium`
+> Status: **Not started** · Issue #8 · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `difficulty: medium`
 
 ## Problem
 Notes are the highest-quality context the assistant gets, so they should be pleasant to maintain.

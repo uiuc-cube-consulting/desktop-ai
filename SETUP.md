@@ -108,7 +108,7 @@ After changing a migration: `supabase db reset` (re-applies everything + seed), 
    - User type: **Internal** if every member signs in with the same Google Workspace domain that you administer. Otherwise **External**.
    - Scopes: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`, `.../auth/drive.readonly`.
    - If External and in **Testing**: add every member as a test user. **There's a 100 test-user cap, and refresh tokens expire every 7 days**, so people will be asked to reconnect Google weekly. The app handles this ("Reconnect Google").
-   - `drive.readonly` is a Google **restricted** scope. Publishing an External app to Production requires Google's verification, and may require a paid security assessment. This is an open decision, tracked as a GitHub issue labelled `needs decision`.
+   - `drive.readonly` is a Google **restricted** scope. Publishing an External app to Production requires Google's verification, and may require a paid security assessment. This is an open decision: [#19](https://github.com/uiuc-cube-consulting/desktop-ai/issues/19).
 4. **Credentials → Create credentials → OAuth client ID → Application type: Desktop app.**
    - No redirect URIs to configure: desktop clients accept any `http://127.0.0.1:<port>` loopback redirect. The app listens on ports 53682–53685.
    - Copy the **client ID** and **client secret** into `VITE_GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_SECRET` and into the GitHub secrets `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Google documents that a desktop client's secret isn't confidential. PKCE protects the flow ([DECISIONS](docs/DECISIONS.md)).
@@ -116,7 +116,7 @@ After changing a migration: `supabase db reset` (re-applies everything + seed), 
 
 ### 3. First exec and org data
 
-Until the admin console exists ([issue: Admin console for execs](src/features/11-admin-console/SPEC.md)), run these in the Supabase SQL editor:
+Until the admin console exists ([#1](https://github.com/uiuc-cube-consulting/desktop-ai/issues/1)), run these in the Supabase SQL editor:
 
 ```sql
 -- 1. Let the first exec sign up (grant_exec makes them an exec automatically)

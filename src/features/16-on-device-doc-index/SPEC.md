@@ -1,6 +1,6 @@
 # 16 · On-device document index
 
-> Status: **Not started** · Labels: `type: feature`, `area: rag`, `area: drive`, `area: desktop`, `difficulty: hard`
+> Status: **Not started** · Issue #6 · Labels: `type: feature`, `area: rag`, `area: drive`, `area: desktop`, `difficulty: hard`
 
 ## Problem
 Drive `fullText contains` is keyword search. Questions phrased differently from the document miss it.

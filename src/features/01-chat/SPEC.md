@@ -22,7 +22,6 @@ Chat that is fast, private (local model), and filed into the right project so th
 - Chats are shared with the project by design. "Private drafts" is an open `needs decision` issue.
 
 ## What's left
-- Sidebar search and filters (team issue).
-- Pagination: the sidebar loads the 500 most recent visible chats.
-- Realtime updates when teammates add chats (currently refreshed on your own actions).
+- Sidebar search and filters: [#10](https://github.com/uiuc-cube-consulting/desktop-ai/issues/10).
+- Pagination beyond 500 chats and live refresh: [#24](https://github.com/uiuc-cube-consulting/desktop-ai/issues/24).
 - Edit a sent user message.

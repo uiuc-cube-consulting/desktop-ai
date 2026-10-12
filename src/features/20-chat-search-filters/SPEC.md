@@ -1,6 +1,6 @@
 # 20 · Chat search and filters in the sidebar
 
-> Status: **Not started** · Labels: `type: feature`, `area: chat`, `area: ui`, `difficulty: easy`
+> Status: **Not started** · Issue #10 · Labels: `type: feature`, `area: chat`, `area: ui`, `difficulty: easy`
 
 ## Problem
 After a few weeks a project has dozens of chats.

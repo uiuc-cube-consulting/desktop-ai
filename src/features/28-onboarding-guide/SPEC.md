@@ -1,6 +1,6 @@
 # 28 · In-app onboarding guide
 
-> Status: **Not started** · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `good first issue`
+> Status: **Not started** · Issue #18 · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `good first issue`
 
 ## Problem
 People need to trust the tool with NDA material and understand that chats are shared with their project.

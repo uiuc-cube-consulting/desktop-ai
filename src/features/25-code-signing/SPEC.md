@@ -1,6 +1,6 @@
 # 25 · macOS notarization & Windows code signing
 
-> Status: **Not started** · Labels: `type: chore`, `area: desktop`, `difficulty: medium`
+> Status: **Not started** · Issue #15 · Labels: `type: chore`, `area: desktop`, `difficulty: medium`
 
 ## Problem
 Members are non-technical; scary warnings will stop installs and train people to click through warnings.

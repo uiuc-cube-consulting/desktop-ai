@@ -1,6 +1,6 @@
 # 27 · UI polish: dark mode, shortcuts, empty & loading states
 
-> Status: **Not started** · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `good first issue`
+> Status: **Not started** · Issue #17 · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `good first issue`
 
 ## Problem
 Small things make a daily tool pleasant.

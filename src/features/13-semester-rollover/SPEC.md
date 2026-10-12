@@ -1,6 +1,6 @@
 # 13 · Semester rollover & archive
 
-> Status: **Not started** · Labels: `type: feature`, `area: supabase`, `area: ui`, `difficulty: medium`
+> Status: **Not started** · Issue #3 · Labels: `type: feature`, `area: supabase`, `area: ui`, `difficulty: medium`
 
 ## Problem
 Twice a year execs need to switch the whole org over. Doing it by hand risks leaving two current semesters, orphaned projects, or PMs losing (or keeping) elevated access unexpectedly.

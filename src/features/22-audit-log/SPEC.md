@@ -1,6 +1,6 @@
 # 22 · Audit log
 
-> Status: **Not started** · Labels: `type: feature`, `area: supabase`, `area: rls/security`, `difficulty: medium`
+> Status: **Not started** · Issue #12 · Labels: `type: feature`, `area: supabase`, `area: rls/security`, `difficulty: medium`
 
 ## Problem
 Leads and execs can read across projects. For client trust, execs should be able to answer "who looked at the Acme chats?".

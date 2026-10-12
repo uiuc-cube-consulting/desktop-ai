@@ -1,6 +1,6 @@
 # 15 · PDF / DOCX / PPTX extraction for Drive files
 
-> Status: **Not started** · Labels: `type: feature`, `area: drive`, `difficulty: medium`
+> Status: **Not started** · Issue #5 · Labels: `type: feature`, `area: drive`, `difficulty: medium`
 
 ## Problem
 A lot of client material is PDFs and Office files. Today they're found but unreadable.

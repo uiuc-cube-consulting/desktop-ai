@@ -75,7 +75,7 @@ Newest last. Each entry: what we decided, why, and what we considered instead. A
 ## 2026-10-11: Notes are re-embedded on save, and backfilled when a lead opens Project info
 
 **Why:** Notes added from the dashboard, the seed, or before an `embed_model` change have no embeddings for the current model. Leads/execs are the people allowed to write note chunks, so the backfill runs when they view the notes. It's de-duplicated per project.
-**Gap:** chat exchanges aren't re-embedded after an `embed_model` change (open item in `02-rag/SPEC.md`).
+**Gap:** chat exchanges aren't re-embedded after an `embed_model` change ([#23](https://github.com/uiuc-cube-consulting/desktop-ai/issues/23)).
 
 ## 2026-10-11: Auto-update via a public Supabase Storage bucket (repo is private)
 
@@ -98,4 +98,4 @@ TypeScript is pinned to 6.0.x because `typescript-eslint` doesn't support TS 7 y
 
 ## 2026-10-11: Desktop OAuth app in "Testing" vs published (**needs decision**)
 
-`drive.readonly` is a Google *restricted* scope. Options: keep the consent screen in Testing (max 100 users, weekly re-auth); use an **Internal** app on a CUBE-administered Google Workspace (no cap, no verification); or go through Google verification. Tracked as a `needs decision` issue.
+`drive.readonly` is a Google *restricted* scope. Options: keep the consent screen in Testing (max 100 users, weekly re-auth); use an **Internal** app on a CUBE-administered Google Workspace (no cap, no verification); or go through Google verification. Tracked in [#19](https://github.com/uiuc-cube-consulting/desktop-ai/issues/19).

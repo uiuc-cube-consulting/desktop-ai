@@ -1,6 +1,6 @@
 # 26 · Model picker & performance mode
 
-> Status: **Not started** · Labels: `type: feature`, `area: desktop`, `area: ui`, `difficulty: easy`
+> Status: **Not started** · Issue #16 · Labels: `type: feature`, `area: desktop`, `area: ui`, `difficulty: easy`
 
 ## Problem
 On busy laptops the 8B model can be slow; on strong ones people may want a bigger model execs have approved.

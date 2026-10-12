@@ -1,6 +1,6 @@
 # 17 · Prompt/skill library editor
 
-> Status: **Not started** · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `difficulty: medium`
+> Status: **Not started** · Issue #7 · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `difficulty: medium`
 
 ## Problem
 Templates can only be added in the Supabase dashboard today.

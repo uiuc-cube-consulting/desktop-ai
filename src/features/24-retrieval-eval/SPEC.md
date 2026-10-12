@@ -1,6 +1,6 @@
 # 24 · Retrieval eval set
 
-> Status: **Not started** · Labels: `type: feature`, `area: rag`, `difficulty: medium`
+> Status: **Not started** · Issue #14 · Labels: `type: feature`, `area: rag`, `difficulty: medium`
 
 ## Problem
 We change chunking, prompts and models without knowing if retrieval got better or worse.

@@ -1,6 +1,6 @@
 # 21 · Private draft chats
 
-> Status: **Not started** · Labels: `type: feature`, `area: chat`, `area: rls/security`, `needs decision`
+> Status: **Not started** · Issue #11 · Labels: `type: feature`, `area: chat`, `area: rls/security`, `needs decision`
 
 ## Problem
 Every chat is visible to the project team (and leads/execs). That builds shared knowledge, but people may self-censor, or avoid the tool for half-formed questions.

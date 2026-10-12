@@ -7,7 +7,7 @@
  * from the website or a tint derived from those. Don't add new hues (red/green for
  * error/success are the only exceptions, kept muted).
  *
- * Contrast notes (WCAG AA, checked with scripts in docs/UI_GUIDELINES.md):
+ * Contrast notes (WCAG AA; ratios also listed in docs/UI_GUIDELINES.md):
  *   --gold on white is 2.05:1, so gold is NEVER text on light grounds. Gold is a fill.
  *   --gold-deep (#a87c1c) is 3.77:1 on white / 3.29:1 on cream: large text and icons only.
  *   --gold-text (#7d5b12) is 5.42:1 on cream: use it for small gold-colored text.

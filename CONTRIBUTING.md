@@ -54,7 +54,7 @@ Fill in the PR template. The checklist:
 - [ ] Migrations are **new files** (never edit a migration that's already on `main`), and types are regenerated
 - [ ] Feature folder docs updated (`README.md`, `SPEC.md` "What's left", `INTEGRATION.md`)
 - [ ] `src/features/README.md` status updated
-- [ ] Screenshots for UI changes
+- [ ] **UI changes:** built from existing components and tokens, with before/after screenshots (see below)
 - [ ] No secrets, no client data, no real names in seed/test data
 
 ## 6. The rules that matter most
@@ -68,6 +68,16 @@ Also:
 - **Never commit or bundle the service-role key.**
 - Product rules (who can do what) live in the database. The UI may hide buttons, but the database must enforce the rule.
 - Record non-obvious choices in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+### UI changes
+
+Read [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md) (five minutes) and open the **UI gallery** (`npm run dev`, then http://localhost:1420/dev/ui) before building a screen.
+
+- **Use the existing pieces.** Build from `src/components/ui/*` (shadcn/Radix primitives) and `src/components/*` (`StatusPill`, `RoleBadge`, `ProjectScopeHeader`, `SourceCard`, `EmptyState`, `ErrorState`, `ReadOnlyBanner`, `PageHeader`, …). If you really need a new shared component, add it to `src/components/` **and** to the gallery (`src/dev/UiGallery.tsx`) in the same PR.
+- **Tokens only.** No hex values, `rgb()`, or Tailwind palette classes like `text-gray-500`. `npm run lint` (and CI) fails on them outside `src/styles/tokens.css`.
+- **One gold button per screen.** Gold is for the main action; purple is for links and citations.
+- **Every data view has loading, empty and error states**, plus a read-only state if some users can't edit.
+- **Screenshots are required.** PRs that change UI must include before/after screenshots in the PR description. Use seeded fake data and check a 1280×800 window.
 
 ## 7. Review
 

@@ -153,7 +153,7 @@ The redesign was meant to be visual only. These are the places where something v
 - **The chat list's load error is shown with a retry button.** Before, it was an unhandled promise rejection.
 - **The first-run step order stays as it was:** system check → Ollama → sign in → model download. The design brief listed download before sign-in, but sign-in has to come first: model names come from `app_config`, which can only be read after sign-in (see "FirstRun pulled models before sign-in" in the foundation PR).
 - **Gold rule on the project page:** "New chat in this project" is gold on the Chats tab. On Project info it turns secondary, so "Add note" is the only gold button there.
-- **Grouped citations are rendered:** `[1, 4]` now shows as two markers, and `[2]:` mid-sentence is linked. Small models write citations this way often enough that the hero screen looked broken without it. This is display only: `stripInvalidCitations` (the saved text) is unchanged, and a follow-up issue covers grouped numbers there.
+- **Grouped citations are rendered:** `[1, 4]` now shows as two markers, and `[2]:` mid-sentence is linked. Small models write citations this way often enough that the hero screen looked broken without it. This is display only: `stripInvalidCitations` (the saved text) is unchanged, and [#34](https://github.com/uiuc-cube-consulting/desktop-ai/issues/34) covers grouped numbers there.
 
 ## 2026-10-11: Design screenshots were taken with `gemma3:4b`
 

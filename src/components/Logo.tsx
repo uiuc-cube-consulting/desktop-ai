@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-// TODO(#LOGO): swap this wordmark for the real CUBE logo once `src/assets/cube-logo.png`
+// TODO(#32): swap this wordmark for the real CUBE logo once `src/assets/cube-logo.png`
 // (or an SVG) is added. Tracked as a good first issue.
 
 /** CUBE wordmark: Archivo 800, tight tracking, a gold square as the "cube". */

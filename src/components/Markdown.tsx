@@ -7,10 +7,24 @@ import { isTauri } from '@/lib/http';
 import { cn } from '@/lib/utils';
 import { CitationMarker } from './CitationMarker';
 
-/** Turn [1] into a link we can intercept, so citations render as CitationMarkers. */
+/**
+ * Turn [1] (and grouped [1, 3]) into links we can intercept, so citations render as
+ * CitationMarkers. Numbers with no matching source are dropped. Markdown links `[1](…)` and
+ * footnote definitions (`[1]: …` at the start of a line) are left alone.
+ */
 export function linkCitations(text: string, sourceCount: number): string {
-  return text.replace(/\[(\d{1,2})\](?![(:])/g, (_whole, n: string) =>
-    Number(n) >= 1 && Number(n) <= sourceCount ? `[[${n}]](#cite-${n})` : '',
+  return text.replace(
+    /\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?!\()/g,
+    (whole: string, list: string, offset: number, all: string) => {
+      const lineStart = offset === 0 || all[offset - 1] === '\n';
+      if (lineStart && all[offset + whole.length] === ':') return whole;
+      return list
+        .split(',')
+        .map((n) => Number(n.trim()))
+        .filter((n) => n >= 1 && n <= sourceCount)
+        .map((n) => `[[${n}]](#cite-${n})`)
+        .join('');
+    },
   );
 }
 

@@ -607,7 +607,7 @@ export function UiGallery() {
             </Row>
             <Row label="Avatar">
               <Avatar>
-                <AvatarFallback className="bg-dark text-[11px] font-semibold text-fg-on-dark">
+                <AvatarFallback className="bg-fg text-[11px] font-semibold text-background">
                   PP
                 </AvatarFallback>
               </Avatar>

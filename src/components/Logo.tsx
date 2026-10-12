@@ -22,7 +22,7 @@ export function LogoMark({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        'inline-flex size-8 items-center justify-center rounded-md bg-dark text-[10px] font-extrabold tracking-tight text-gold',
+        'inline-flex size-8 items-center justify-center rounded-md border border-border bg-dark text-[8px] font-extrabold tracking-tight text-gold',
         className,
       )}
     >

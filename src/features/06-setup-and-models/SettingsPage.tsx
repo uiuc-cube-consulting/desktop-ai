@@ -101,7 +101,7 @@ export function SettingsPage({ chatModel }: { chatModel: string }) {
         >
           <div className="flex items-center gap-3 py-3">
             <Avatar className="size-9">
-              <AvatarFallback className="bg-dark text-xs font-semibold text-fg-on-dark">
+              <AvatarFallback className="bg-fg text-xs font-semibold text-background">
                 {initials(name)}
               </AvatarFallback>
             </Avatar>

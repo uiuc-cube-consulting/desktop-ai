@@ -122,6 +122,7 @@ function ProjectBlock({
         <button
           type="button"
           className="min-w-0 flex-1 truncate text-left text-ui font-semibold"
+          title={g.project.name}
           onClick={() => onSelect({ kind: 'project', projectId: g.project.id })}
         >
           {g.project.name}
@@ -214,7 +215,7 @@ function UserMenu({ collapsed, onSettings }: { collapsed: boolean; onSettings: (
           aria-label="Account menu"
         >
           <Avatar className="size-7">
-            <AvatarFallback className="bg-dark text-[11px] font-semibold text-fg-on-dark">
+            <AvatarFallback className="bg-fg text-[11px] font-semibold text-background">
               {initials(name)}
             </AvatarFallback>
           </Avatar>
@@ -313,7 +314,7 @@ export function Sidebar({
   }
 
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-border bg-subtle">
+    <aside className="flex h-full w-[280px] shrink-0 flex-col border-r border-border bg-subtle">
       <div className="flex h-12 items-center justify-between pr-2 pl-4">
         <Logo />
         <IconTip label="Collapse sidebar">
@@ -332,7 +333,9 @@ export function Sidebar({
           <SectionLabel>My projects</SectionLabel>
           {model.mine.length === 0 && (
             <div className="px-2 py-1 text-xs leading-relaxed text-muted">
-              You’re not on a project yet. Ask an exec to add you.
+              {access.isExec
+                ? 'You’re not on a project team. Every project is under Browse all projects.'
+                : 'You’re not on a project yet. Ask an exec to add you.'}
             </div>
           )}
           <SemesterBlocks

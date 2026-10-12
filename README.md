@@ -2,6 +2,10 @@
 
 An internal AI assistant for CUBE Consulting at UIUC. It runs on each member's laptop and knows about your project: its notes, earlier chats, and its Google Drive folder.
 
+![CUBE Desktop AI: a project chat with an answer that cites project notes and earlier chats](docs/screenshots/chat.png)
+
+<sub>A PM's project chat: the header shows where the chat is filed, your role and what the AI searches; citations link to the source cards; the sidebar pill shows the model running locally. More screens in [docs/screenshots](docs/screenshots/). Seeded fake data.</sub>
+
 ## Why it exists
 
 CUBE consultants work under client NDAs, so they can't paste client material into ChatGPT, Claude, or any other hosted AI service.
@@ -26,11 +30,15 @@ For the exact list of what leaves the laptop, see [docs/PRIVACY.md](docs/PRIVACY
 
 | Layer | Tech |
 |---|---|
-| Desktop app | Tauri v2 (Rust) + React + TypeScript + Vite + Tailwind |
+| Desktop app | Tauri v2 (Rust) + React + TypeScript + Vite + Tailwind, shadcn/ui (Radix) components themed to CUBE's palette |
 | Model | Ollama on the laptop: `qwen3:8b` (or `qwen3:4b` under 16 GB of RAM), `nomic-embed-text` for embeddings |
 | Shared storage | Supabase: Postgres + pgvector + Auth, with Row-Level Security |
 | Documents | Google Drive API, read live with the user's own OAuth token |
 | Releases | GitHub Actions + `tauri-plugin-updater`, with update bundles served from a public Supabase Storage bucket |
+
+## Design system
+
+CUBE's palette and Archivo type are defined as tokens in `src/styles/tokens.css`. The shared components live in `src/components/`. Before building UI, read [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md) (five minutes) and open the dev-only UI gallery at `http://localhost:1420/dev/ui`.
 
 ## Quick start (developers)
 

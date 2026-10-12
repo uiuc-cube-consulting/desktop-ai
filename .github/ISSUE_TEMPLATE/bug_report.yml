@@ -1,0 +1,57 @@
+name: Bug report
+description: Something isn't working
+labels: ["type: bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste client material, prompts with client data, or screenshots of client documents here.** Describe the problem with fake data.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as a consultant
+        2. Open a project chat
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your role on the project
+      options: [Consultant, SC, PM, Exec, Not sure]
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings → App → Version
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS (Apple Silicon), macOS (Intel), Windows]
+  - type: input
+    id: model
+    attributes:
+      label: Model + RAM
+      description: Settings → Models (e.g. qwen3:8b, 16 GB)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages
+      description: Copy any error text shown in the app (redact client info).
+      render: text
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Security
+      options:
+        - label: This bug might let someone see data they shouldn't (if so, also message a tech lead privately)

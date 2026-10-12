@@ -1,0 +1,101 @@
+# Decision log
+
+Newest last. Each entry: what we decided, why, and what we considered instead. Add an entry whenever you make a choice someone might later ask "why is it like this?" about.
+
+---
+
+## 2026-10-11: Run the model locally with Ollama, not bundled
+
+**Decision:** Each member installs Ollama separately. The app detects it at `localhost:11434`, links to the installer if it's missing, and pulls models with progress.
+**Why:** Client NDAs rule out hosted AI. Ollama handles GPU/Metal/CPU differences, model storage and updates on macOS and Windows. Bundling a runtime would make the installer gigabytes larger and turn us into maintainers of a model runtime.
+**Alternatives:** llama.cpp sidecar bundled with Tauri (bigger installer, more native code to maintain); MLX (macOS only).
+
+## 2026-10-11: Model names come from `app_config`, chosen by RAM
+
+**Decision:** `chat_model` (default `qwen3:8b`) for machines with ≥ 16 GB RAM, `chat_model_small` (`qwen3:4b`) below that, and `embed_model` (`nomic-embed-text`). All are read from Supabase on launch, and any missing model is pulled in the background.
+**Why:** Execs can upgrade everyone's model by editing one row. 8B runs well on 16 GB Apple Silicon. 4B keeps 8 GB laptops usable.
+**Detail:** Qwen3 "thinking" is turned off (`think: false`) for faster, direct answers, and any `<think>` block is stripped as a fallback.
+
+## 2026-10-11: Google sign-in is done by the app, then handed to Supabase (`signInWithIdToken`)
+
+**Decision:** The app runs Google OAuth itself with a **"Desktop app"** OAuth client: PKCE (S256), `state`, a hashed `nonce`, and a one-shot loopback listener on `127.0.0.1:53682–53685` (RFC 8252). It exchanges the code, then calls `supabase.auth.signInWithIdToken({ provider: 'google', token: id_token, nonce })`.
+**Why:**
+- Supabase doesn't refresh Google provider tokens, so we must refresh Drive tokens ourselves. Refreshing needs the OAuth client's credentials. With Supabase's hosted redirect flow, the refresh token is bound to a *Web* client whose secret really is confidential and can't ship in the app. With our own Desktop client, refreshing works from the app, as Google intends for installed apps.
+- Loopback works the same on macOS and Windows without registering a custom URL scheme.
+**About the "client secret":** Google documents that desktop clients can't keep a secret and doesn't treat it as one. PKCE protects the flow. It's still kept out of git (env/CI secret).
+**Alternatives:** Supabase `signInWithOAuth` + deep link (can't refresh Drive tokens without a server holding the web client secret); a Supabase Edge Function that refreshes tokens (adds a server hop that sees Google refresh tokens).
+
+## 2026-10-11: Tokens in the OS keychain
+
+**Decision:** The Supabase session and the Google refresh token are stored with the `keyring` crate (macOS Keychain, Windows Credential Manager). The Google access token is only held in memory.
+**Why:** localStorage in a webview is a plain file any local process can read.
+
+## 2026-10-11: Sign-up allowlist in two layers
+
+**Decision:** The Auth hook `hook_before_user_created` rejects emails not in `allowed_emails`. Separately, the `handle_new_user` trigger only creates a profile for allowlisted emails, and every RLS helper requires a profile.
+**Why:** If the hook is misconfigured (it's a dashboard setting), a stray Google account still sees nothing.
+
+## 2026-10-11: Chat filing enforced by trigger and RLS
+
+**Decision:** Non-exec chats must have a `project_id` the **owner** is a member of. RLS `WITH CHECK` enforces this for app writes, and the `chats_enforce_filing` trigger enforces it for every write, including dashboard and service-role writes.
+**Why:** The spec requires it "not only in the UI". The trigger checks the owner, not the caller, so it also catches admin mistakes.
+
+## 2026-10-11: Retrieval scope
+
+**Decision:** Implemented once in `src/features/02-rag/retrievalScope.ts` (and `match_chunks` in SQL):
+- a project chat retrieves from **that project only** (its chats + notes + Drive folder), even for PMs, SCs and execs who could read more;
+- an exec cross-project chat retrieves from **all projects** (`project_ids = null`, still RLS-limited), with **no** Drive search.
+
+**Why:** Answers stay focused and predictable, and nobody gets surprised by another client's material appearing in their answer. Browsing other projects is a UI action, not something retrieval does silently.
+**Easy to change:** edit `retrievalScope()` and its tests. For example, let PMs/SCs include their other current projects. RLS still guarantees nobody retrieves what they can't read.
+
+## 2026-10-11: `match_chunks` is SECURITY INVOKER
+
+**Decision:** Vector search runs with the caller's permissions, so RLS on `chunks` applies.
+**Why:** Passing another project's ID must return nothing for a consultant. This is tested in `supabase/tests/050_chunks_and_match_test.sql`.
+**Trade-off:** HNSW scans then filter by RLS, so a heavily filtered search can return fewer than `match_count` rows. That's fine at CUBE's scale. Revisit (partial indexes, or `hnsw.iterative_scan`) if the corpus grows large.
+
+## 2026-10-11: `chunks.project_id` is set by a trigger, never trusted from the client
+
+**Why:** A client could otherwise insert a chunk for its own chat but label it with another project's ID, planting text in another project's retrieval. Tested.
+
+## 2026-10-11: Drive is read live, never stored in Supabase
+
+**Decision:** Search Drive at question time with the user's token, restricted to the project's folder tree (BFS, up to 60 folders). Export Google Docs/Slides as text and Sheets as CSV (first sheet). Cache the extracted text on disk, keyed by `fileId:modifiedTime`. PDF/DOCX/PPTX show as "not yet supported" cards.
+**Why:** Drive already enforces per-person access. Copying documents into a shared index would create a second copy with different, weaker access rules.
+**Trade-off:** Drive `fullText contains` is keyword search, not meaning-based search. The local model rewrites the question into 2–3 keyword queries to compensate. An on-device semantic index is a team issue.
+**Note:** citation cards store a ~240-character snippet of the Drive file with the message (see PRIVACY.md). Easy to drop if an engagement requires it.
+
+## 2026-10-11: Small-model guardrails
+
+**Decision:** Strip citation markers that don't match a real source, say clearly when no sources were found, label earlier chats as "past AI answer, may be wrong" and rank them below notes and Drive, and treat source text as data, not instructions (delimiter sanitizing).
+**Why:** In end-to-end testing with a 4B model and no sources, it invented citations and facts. Indexed chats can also echo an earlier wrong answer back as a "source".
+**Follow-up:** answer feedback (thumbs up/down) and a retrieval eval set are team issues.
+
+## 2026-10-11: Notes are re-embedded on save, and backfilled when a lead opens Project info
+
+**Why:** Notes added from the dashboard, the seed, or before an `embed_model` change have no embeddings for the current model. Leads/execs are the people allowed to write note chunks, so the backfill runs when they view the notes. It's de-duplicated per project.
+**Gap:** chat exchanges aren't re-embedded after an `embed_model` change (open item in `02-rag/SPEC.md`).
+
+## 2026-10-11: Auto-update via a public Supabase Storage bucket (repo is private)
+
+**Decision:** `gh repo view --json visibility` returned **PRIVATE**. The Tauri updater can't fetch private GitHub release assets without a token, and we won't ship a GitHub token. `release.yml` therefore builds with `tauri-action`, then mirrors the signed bundles and a rewritten `latest.json` into the **public** `app-releases` bucket. The updater endpoint is `<SUPABASE_URL>/storage/v1/object/public/app-releases/latest.json`.
+**Why:** Public read is fine: update bundles contain no secrets (the anon key is public by design), and they're signature-checked with our updater key.
+**Alternatives:** make the repo public; a tiny proxy server with a GitHub token.
+
+## 2026-10-11: Dev email login and seed users
+
+**Decision:** When `VITE_ENABLE_DEV_LOGIN=true`, the sign-in screen shows an email/password form for the seeded `@cube.test` users.
+**Why:** It lets every developer test every role locally without a Google client. It's never enabled in release builds (the release workflow doesn't set it). Email sign-up for real users is still blocked by the allowlist hook.
+
+## 2026-10-11: Starter templates and default config ship as a migration, not seed
+
+**Why:** Production needs them too. `seed.sql` is fake people and projects only.
+
+## 2026-10-11: Toolchain versions
+
+TypeScript is pinned to 6.0.x because `typescript-eslint` doesn't support TS 7 yet. Vite 8 (Rolldown/Oxc), Vitest 5, ESLint 10 flat config, Tailwind 4, React 19, Tauri 2.
+
+## 2026-10-11: Desktop OAuth app in "Testing" vs published (**needs decision**)
+
+`drive.readonly` is a Google *restricted* scope. Options: keep the consent screen in Testing (max 100 users, weekly re-auth); use an **Internal** app on a CUBE-administered Google Workspace (no cap, no verification); or go through Google verification. Tracked as a `needs decision` issue.

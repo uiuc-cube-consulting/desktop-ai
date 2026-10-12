@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security or privacy concern (data visible to the wrong person)
+    url: https://github.com/uiuc-cube-consulting/desktop-ai/security/advisories/new
+    about: Report privately. Don't open a public issue for access-control bugs.
+  - name: Setup help
+    url: https://github.com/uiuc-cube-consulting/desktop-ai/blob/main/docs/TROUBLESHOOTING.md
+    about: Ollama not running, Drive expired, can't sign in, and more.

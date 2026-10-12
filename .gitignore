@@ -10,3 +10,4 @@ supabase/.temp
 supabase/.branches
 *.key
 *.key.pub
+src-tauri/tauri.release.conf.json

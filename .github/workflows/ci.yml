@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Typecheck, lint, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: No secrets committed
+        run: npm run check:secrets
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Unit tests (no network, no keys)
+        run: npm test
+      - run: npm run build
+
+  rust:
+    name: Rust (cargo check + clippy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux deps for Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libdbus-1-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Stub frontend dist (tauri::generate_context! needs it to exist)
+        run: mkdir -p dist && echo '<html></html>' > dist/index.html
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+
+  db:
+    name: Database (migrations + RLS tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start Postgres with migrations + seed
+        run: supabase db start
+      - name: RLS tests (pgTAP)
+        run: supabase test db
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generated types are up to date
+        run: |
+          npm run db:types
+          git diff --exit-code -- src/lib/database.types.ts || (echo "::error::Run 'npm run db:types' and commit src/lib/database.types.ts" && exit 1)

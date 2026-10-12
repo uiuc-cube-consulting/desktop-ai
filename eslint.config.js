@@ -4,7 +4,15 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'src-tauri/target', 'src-tauri/gen', 'node_modules', 'src/lib/database.types.ts'] },
+  {
+    ignores: [
+      'dist',
+      'src-tauri/target',
+      'src-tauri/gen',
+      'node_modules',
+      'src/lib/database.types.ts',
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],
@@ -16,7 +24,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: "Literal[value=/service_role/]",
+          selector: 'Literal[value=/service_role/]',
           message: 'The service-role key must never appear in app code.',
         },
       ],

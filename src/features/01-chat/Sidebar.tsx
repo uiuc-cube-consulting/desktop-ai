@@ -6,10 +6,12 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Search,
   Settings,
   ShieldCheck,
+  X,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Logo, LogoMark } from '@/components/Logo';
 import { RoleBadge, type RoleKind } from '@/components/RoleBadge';
 import { StatusPill, type LocalModelState } from '@/components/StatusPill';
@@ -24,11 +26,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { initials } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
+import { allSemesters, filterSidebar } from './sidebarModel';
 import type { ProjectGroup, SemesterGroup, SidebarChat, SidebarModel } from './sidebarModel';
 
 export type Selection =
@@ -94,6 +98,7 @@ function ProjectBlock({
   role,
   onSelect,
   defaultOpen,
+  forceOpen = false,
 }: {
   g: ProjectGroup;
   selection: Selection;
@@ -101,8 +106,10 @@ function ProjectBlock({
   role?: RoleKind;
   onSelect: (s: Selection) => void;
   defaultOpen: boolean;
+  forceOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const isOpen = forceOpen || open;
   const selectedProject = selection?.kind === 'project' && selection.projectId === g.project.id;
   return (
     <div className="mb-0.5">
@@ -116,10 +123,10 @@ function ProjectBlock({
           type="button"
           className="flex size-6 shrink-0 items-center justify-center rounded-sm text-muted hover:text-fg"
           onClick={() => setOpen(!open)}
-          aria-label={open ? `Collapse ${g.project.name}` : `Expand ${g.project.name}`}
-          aria-expanded={open}
+          aria-label={isOpen ? `Collapse ${g.project.name}` : `Expand ${g.project.name}`}
+          aria-expanded={isOpen}
         >
-          <ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} />
+          <ChevronRight className={cn('size-3.5 transition-transform', isOpen && 'rotate-90')} />
         </button>
         <button
           type="button"
@@ -131,7 +138,7 @@ function ProjectBlock({
         </button>
         {role && <RoleBadge role={role} />}
       </div>
-      {open && (
+      {isOpen && (
         <div className="mt-0.5 mb-1 ml-3 border-l border-border pl-1.5">
           {g.chats.length === 0 && <div className="py-1 pl-3 text-xs text-muted">No chats yet</div>}
           {g.chats.slice(0, 50).map((c) => (
@@ -156,6 +163,7 @@ function SemesterBlocks({
   roleFor,
   onSelect,
   openCurrent,
+  isFiltered = false,
 }: {
   groups: SemesterGroup[];
   selection: Selection;
@@ -163,6 +171,7 @@ function SemesterBlocks({
   roleFor: (projectId: string) => RoleKind | undefined;
   onSelect: (s: Selection) => void;
   openCurrent: boolean;
+  isFiltered?: boolean;
 }) {
   return (
     <>
@@ -185,6 +194,7 @@ function SemesterBlocks({
               role={roleFor(g.project.id)}
               onSelect={onSelect}
               defaultOpen={openCurrent && s.isCurrent}
+              forceOpen={isFiltered && s.isCurrent}
             />
           ))}
         </div>
@@ -286,10 +296,31 @@ export function Sidebar({
   const { session, memberships, access } = useSession();
   const [browseOpen, setBrowseOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [query, setQuery] = useState('');
+  const [mineOnly, setMineOnly] = useState(false);
+  const [semesterId, setSemesterId] = useState<string | null>(null);
   const userId = session?.user.id ?? '';
   const roles = new Map(memberships.map((m) => [m.projectId, m.role]));
   const roleFor = (id: string): RoleKind | undefined =>
     roles.get(id) ?? (access.isExec ? 'exec' : undefined);
+
+  const isFiltered = query.trim() !== '' || mineOnly || semesterId !== null;
+  const filteredModel = useMemo(
+    () => filterSidebar(model, { query, mineOnly, semesterId }, userId),
+    [model, query, mineOnly, semesterId, userId],
+  );
+  const semesters = useMemo(() => allSemesters(model), [model]);
+  const isEmpty =
+    isFiltered &&
+    filteredModel.mine.length === 0 &&
+    filteredModel.crossProject.length === 0 &&
+    filteredModel.browse.length === 0;
+
+  function clearFilters() {
+    setQuery('');
+    setMineOnly(false);
+    setSemesterId(null);
+  }
   const toggle = () => {
     setCollapsed((c) => {
       try {
@@ -346,40 +377,103 @@ export function Sidebar({
           </Button>
         </IconTip>
       </div>
-      <div className="px-3 pb-2">
+      <div className="px-3 pb-2 space-y-1.5">
         <Button className="w-full justify-start" onClick={onNewChat}>
           <Plus /> New chat
         </Button>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 size-3.5 text-muted" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search chats…"
+            className="h-7 pl-7 pr-7 text-ui"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-fg"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setMineOnly((v) => !v)}
+            className={cn(
+              'rounded px-2 py-0.5 text-xs transition-colors',
+              mineOnly
+                ? 'bg-gold-tint font-medium text-gold-text'
+                : 'text-muted hover:bg-subtle-hover hover:text-fg',
+            )}
+          >
+            Mine
+          </button>
+          {semesters.length > 1 && (
+            <select
+              value={semesterId ?? ''}
+              onChange={(e) => setSemesterId(e.target.value || null)}
+              className="ml-auto h-6 rounded border border-border bg-subtle px-1.5 text-xs text-fg"
+            >
+              <option value="">All semesters</option>
+              {semesters.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                  {s.isCurrent ? ' (current)' : ''}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <nav className="px-2 pt-1 pb-4" aria-label="Projects and chats">
-          <SectionLabel>My projects</SectionLabel>
-          {model.mine.length === 0 && (
+          {isEmpty && (
+            <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+              <p className="text-xs text-muted">No chats match.</p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-xs text-fg underline underline-offset-2 hover:text-brand"
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
+          {!isEmpty && <SectionLabel>My projects</SectionLabel>}
+          {!isEmpty && filteredModel.mine.length === 0 && (
             <div className="px-2 py-1 text-xs leading-relaxed text-muted">
               {access.isExec
                 ? 'You’re not on a project team. Every project is under Browse all projects.'
                 : 'You’re not on a project yet. Ask an exec to add you.'}
             </div>
           )}
-          <SemesterBlocks
-            groups={model.mine}
-            selection={selection}
-            userId={userId}
-            roleFor={roleFor}
-            onSelect={onSelect}
-            openCurrent
-          />
+          {!isEmpty && (
+            <SemesterBlocks
+              groups={filteredModel.mine}
+              selection={selection}
+              userId={userId}
+              roleFor={roleFor}
+              onSelect={onSelect}
+              openCurrent
+              isFiltered={isFiltered}
+            />
+          )}
 
-          {access.isExec && (
+          {!isEmpty && access.isExec && (
             <div className="mt-3">
               <SectionLabel icon={<Globe className="size-3.5 text-brand" />}>
                 Cross-project
               </SectionLabel>
-              {model.crossProject.length === 0 && (
+              {filteredModel.crossProject.length === 0 && (
                 <div className="px-2 py-1 text-xs text-muted">None yet</div>
               )}
               <div className="ml-3 border-l border-border pl-1.5">
-                {model.crossProject.map((c) => (
+                {filteredModel.crossProject.map((c) => (
                   <ChatLink
                     key={c.id}
                     c={c}
@@ -392,7 +486,7 @@ export function Sidebar({
             </div>
           )}
 
-          {access.canBrowseAll && (
+          {!isEmpty && access.canBrowseAll && (
             <div className="mt-3">
               <button
                 type="button"
@@ -418,14 +512,15 @@ export function Sidebar({
               {browseOpen && (
                 <div className="mt-1">
                   <SemesterBlocks
-                    groups={model.browse}
+                    groups={filteredModel.browse}
                     selection={selection}
                     userId={userId}
                     roleFor={roleFor}
                     onSelect={onSelect}
                     openCurrent={false}
+                    isFiltered={isFiltered}
                   />
-                  {model.browse.length === 0 && (
+                  {filteredModel.browse.length === 0 && (
                     <div className="px-2 py-1 text-xs text-muted">No other projects.</div>
                   )}
                 </div>

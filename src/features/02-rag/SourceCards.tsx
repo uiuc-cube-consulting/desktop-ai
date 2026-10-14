@@ -2,6 +2,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { SourceCard } from '@/components/SourceCard';
 import { isTauri } from '@/lib/http';
 import type { Source } from '@/lib/types';
+import { sourceProjectName } from './sourceProject';
 
 export interface SourceNav {
   openChat: (chatId: string) => void;
@@ -18,12 +19,15 @@ export function SourceCards({
   scope,
   highlighted,
   nav,
+  projectNames,
 }: {
   sources: Source[];
   /** Usually the message id. */
   scope: string;
   highlighted?: number | null;
   nav: SourceNav;
+  /** projectId → name. Pass only for cross-project chats; cards then show their project. */
+  projectNames?: ReadonlyMap<string, string>;
 }) {
   if (sources.length === 0) return null;
   const open = (s: Source) => {
@@ -44,6 +48,7 @@ export function SourceCards({
             id={sourceCardId(scope, i + 1)}
             n={i + 1}
             source={s}
+            projectName={sourceProjectName(s, projectNames)}
             highlighted={highlighted === i + 1}
             onOpen={() => open(s)}
           />

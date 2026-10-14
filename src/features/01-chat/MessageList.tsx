@@ -14,6 +14,7 @@ function AssistantBlock({
   sources,
   model,
   nav,
+  projectNames,
   streaming = false,
   footer,
 }: {
@@ -22,6 +23,7 @@ function AssistantBlock({
   sources: Source[];
   model?: string | null;
   nav: SourceNav;
+  projectNames?: ReadonlyMap<string, string>;
   streaming?: boolean;
   footer?: React.ReactNode;
 }) {
@@ -46,7 +48,13 @@ function AssistantBlock({
             ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }}
       />
-      <SourceCards sources={sources} scope={scope} highlighted={hovered ?? pinned} nav={nav} />
+      <SourceCards
+        sources={sources}
+        scope={scope}
+        highlighted={hovered ?? pinned}
+        nav={nav}
+        projectNames={projectNames}
+      />
       {footer}
     </article>
   );
@@ -61,6 +69,7 @@ export function MessageList({
   searchingLabel,
   chatModel,
   nav,
+  projectNames,
   lastAssistantFooter,
 }: {
   messages: Message[];
@@ -73,6 +82,8 @@ export function MessageList({
   searchingLabel: string;
   chatModel: string;
   nav: SourceNav;
+  /** Set only for cross-project chats, so source cards can name their project. */
+  projectNames?: ReadonlyMap<string, string>;
   lastAssistantFooter?: React.ReactNode;
 }) {
   const lastAssistant = messages.map((m) => m.role).lastIndexOf('assistant');
@@ -93,6 +104,7 @@ export function MessageList({
             sources={m.sources}
             model={m.model}
             nav={nav}
+            projectNames={projectNames}
             footer={
               i === lastAssistant && !streamText && !searching ? lastAssistantFooter : undefined
             }
@@ -118,6 +130,7 @@ export function MessageList({
           sources={streamSources}
           model={chatModel}
           nav={nav}
+          projectNames={projectNames}
           streaming
         />
       )}

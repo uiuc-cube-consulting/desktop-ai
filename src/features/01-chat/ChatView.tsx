@@ -1,5 +1,5 @@
 import { MoreHorizontal, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState, Notice } from '@/components/ErrorState';
@@ -71,7 +71,7 @@ export function ChatView({
   onChatChanged: () => void;
   onDeleted: () => void;
 }) {
-  const { session, access } = useSession();
+  const { session, access, projects } = useSession();
   const c = useChat({ chat, draftProjectId, project, chatModel, onChatCreated, onChatChanged });
   const scrollRef = useRef<HTMLDivElement>(null);
   // Follow a streaming answer if you're at the bottom; jump down when you send a message (or a
@@ -87,6 +87,11 @@ export function ChatView({
   const isOwner = !chat || chat.owner_id === session?.user.id;
   const busy = c.phase !== 'idle';
   const projectId = chat ? chat.project_id : (draftProjectId ?? null);
+  // Only cross-project chats (no single project) need cards to say which project a source is from.
+  const projectNames = useMemo(
+    () => (project ? undefined : new Map(projects.map((p) => [p.id, p.name]))),
+    [project, projects],
+  );
   const scope: ScopeProject | null = project
     ? {
         name: project.name,
@@ -183,6 +188,7 @@ export function ChatView({
           searchingLabel={scopeDescription(scope)}
           chatModel={chatModel}
           nav={nav}
+          projectNames={projectNames}
           lastAssistantFooter={
             isOwner && (
               <div className="mt-3 flex items-center gap-3">

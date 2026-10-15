@@ -77,7 +77,7 @@ Newest last. Each entry: what we decided, why, and what we considered instead. A
 ## 2026-10-11: Notes are re-embedded on save, and backfilled when a lead opens Project info
 
 **Why:** Notes added from the dashboard, the seed, or before an `embed_model` change have no embeddings for the current model. Leads/execs are the people allowed to write note chunks, so the backfill runs when they view the notes. It's de-duplicated per project.
-**Gap:** chat exchanges aren't re-embedded after an `embed_model` change ([#23](https://github.com/uiuc-cube-consulting/desktop-ai/issues/23)).
+**Chats too (2026-10-16, [#23](https://github.com/uiuc-cube-consulting/desktop-ai/issues/23)):** only a chat's owner may write its chunks, so each app re-embeds **its own user's** chats in the background after launch, once the models are present (`backfillChatIndex`). It handles chats with no chunks for the current model, at most 40 per launch, with a short pause between chats so Ollama stays responsive. All of a chat's new chunks go in one insert, and then its old-model chunks are deleted, so an interrupted run never leaves a half-indexed chat. A chat whose owner never opens the app again stays on the old model; an exec can't re-embed someone else's chat under RLS. That's acceptable at CUBE's scale.
 
 ## 2026-10-11: Auto-update via a public Supabase Storage bucket (repo is private)
 

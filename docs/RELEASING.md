@@ -62,7 +62,7 @@ No release needed. In Supabase → Table editor → `app_config`:
 
 Apps download the new model in the background on next launch, with a banner showing progress. Use exact Ollama tags from https://ollama.com/library.
 
-**Embedding model:** only switch to another **768-dimension** model unless you also write a migration for `chunks.embedding`. After switching, retrieval only uses chunks made with the new model. Notes are re-embedded automatically when a PM/SC/exec opens each project's Project info. Old chats need re-embedding ([#23](https://github.com/uiuc-cube-consulting/desktop-ai/issues/23)).
+**Embedding model:** only switch to another **768-dimension** model unless you also write a migration for `chunks.embedding`. After switching, retrieval only uses chunks made with the new model. Notes are re-embedded automatically when a PM/SC/exec opens each project's Project info. Chats are re-embedded by their owners' apps in the background after launch, up to 40 chats per launch ([#23](https://github.com/uiuc-cube-consulting/desktop-ai/issues/23)), so expect older chats to come back into answers over a few days.
 
 ## First-install warnings (unsigned builds)
 

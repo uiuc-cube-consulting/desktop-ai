@@ -101,3 +101,93 @@ async function runBackfill(deps: IndexDeps, projectId: string): Promise<number> 
   for (const note of missing) await reindexNote(deps, note);
   return missing.length;
 }
+
+/** Chats re-embedded per launch; the rest are picked up next time. */
+export const CHAT_BACKFILL_LIMIT = 40;
+/** Pause between chats so a backfill doesn't hog Ollama while someone is chatting. */
+const CHAT_BACKFILL_PAUSE_MS = 250;
+
+type MessageRow = { role: string; content: string };
+
+/**
+ * Question/answer pairs from a chat's messages, the same way `indexExchange` saw them:
+ * a user message followed by an assistant answer. Stopped answers were never indexed.
+ */
+export function chatExchanges(messages: MessageRow[]): [string, string][] {
+  const pairs: [string, string][] = [];
+  for (let i = 0; i < messages.length - 1; i++) {
+    const q = messages[i]!;
+    const a = messages[i + 1]!;
+    if (q.role === 'user' && a.role === 'assistant' && !a.content.trim().endsWith('_(stopped)_')) {
+      pairs.push([q.content, a.content]);
+    }
+  }
+  return pairs;
+}
+
+const chatBackfillsInFlight = new Map<string, Promise<number>>();
+
+/**
+ * After an `embed_model` change, old chats stop showing up in answers because retrieval only
+ * uses chunks from the current model. This re-embeds the signed-in user's OWN chats (only
+ * owners may write chat chunks) that have no chunks for the current model, then deletes their
+ * old-model chunks. Runs in the background after launch. Each chat's chunks are written in one
+ * insert, so an interrupted run never leaves a half-indexed chat. Returns how many chats were
+ * re-embedded.
+ */
+export function backfillChatIndex(
+  deps: IndexDeps,
+  userId: string,
+  opts: { pauseMs?: number } = {},
+): Promise<number> {
+  const key = `${userId}:${deps.embedModel}`;
+  const running = chatBackfillsInFlight.get(key);
+  if (running) return running;
+  const p = runChatBackfill(deps, userId, opts.pauseMs ?? CHAT_BACKFILL_PAUSE_MS).finally(() =>
+    chatBackfillsInFlight.delete(key),
+  );
+  chatBackfillsInFlight.set(key, p);
+  return p;
+}
+
+async function runChatBackfill(deps: IndexDeps, userId: string, pauseMs: number) {
+  const chats = await deps.supabase.from('chats').select('id, title').eq('owner_id', userId);
+  if (chats.error) throw new Error(chats.error.message);
+  if (chats.data.length === 0) return 0;
+
+  const indexed = new Set<string>();
+  const ids = chats.data.map((c) => c.id);
+  for (let i = 0; i < ids.length; i += 100) {
+    const res = await deps.supabase
+      .from('chunks')
+      .select('source_id')
+      .eq('source_type', 'chat')
+      .eq('embed_model', deps.embedModel)
+      .in('source_id', ids.slice(i, i + 100));
+    if (res.error) throw new Error(res.error.message);
+    for (const c of res.data) indexed.add(c.source_id);
+  }
+
+  let done = 0;
+  for (const chat of chats.data.filter((c) => !indexed.has(c.id)).slice(0, CHAT_BACKFILL_LIMIT)) {
+    const msgs = await deps.supabase
+      .from('messages')
+      .select('role, content')
+      .eq('chat_id', chat.id)
+      .order('created_at', { ascending: true });
+    if (msgs.error) throw new Error(msgs.error.message);
+    const texts = chatExchanges(msgs.data).flatMap(([q, a]) => chunkExchange(chat.title, q, a));
+    if (texts.length === 0) continue;
+    await insertChunks(deps, 'chat', chat.id, texts);
+    const old = await deps.supabase
+      .from('chunks')
+      .delete()
+      .eq('source_type', 'chat')
+      .eq('source_id', chat.id)
+      .neq('embed_model', deps.embedModel);
+    if (old.error) throw new Error(old.error.message);
+    done++;
+    if (pauseMs > 0) await new Promise((r) => setTimeout(r, pauseMs));
+  }
+  return done;
+}

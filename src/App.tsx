@@ -10,9 +10,11 @@ import { TooltipProvider } from './components/ui/tooltip';
 import { defaultProjectForNewChat } from './lib/access';
 import { isAppVersionSupported } from './lib/config';
 import { SessionProvider, useSession } from './lib/session';
-import { supabaseConfigured } from './lib/supabase';
+import { ollama } from './lib/ollama';
+import { supabase, supabaseConfigured } from './lib/supabase';
 import { useOnline } from './lib/useOnline';
 import { APP_VERSION } from './lib/version';
+import { backfillChatIndex, inBackground } from './features/02-rag/indexer';
 import { listVisibleChats, ownerNames, type Chat } from './features/01-chat/chatApi';
 import { ChatView } from './features/01-chat/ChatView';
 import { NewChatPicker } from './features/01-chat/NewChatPicker';
@@ -92,6 +94,15 @@ function Main() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const sync = useBackgroundModelSync(s.config, true);
   const health = useOllamaHealth(sync.chatModel, Boolean(sync.pulling));
+  const userId = s.session?.user.id;
+
+  // After an embed_model change, re-embed this user's older chats in the background (#23).
+  useEffect(() => {
+    if (!sync.ready || !userId) return;
+    inBackground('chat re-embed', () =>
+      backfillChatIndex({ supabase, embedder: ollama(), embedModel: s.config.embedModel }, userId),
+    );
+  }, [sync.ready, userId, s.config.embedModel]);
 
   const reloadChats = useCallback(async () => {
     try {

@@ -97,9 +97,23 @@ Newest last. Each entry: what we decided, why, and what we considered instead. A
 
 TypeScript is pinned to 6.0.x because `typescript-eslint` doesn't support TS 7 yet. Vite 8 (Rolldown/Oxc), Vitest 5, ESLint 10 flat config, Tailwind 4, React 19, Tauri 2.
 
-## 2026-10-11: Desktop OAuth app in "Testing" vs published (**needs decision**)
+## 2026-10-11: Desktop OAuth app in "Testing" vs published (decided 2026-10-15: Testing for v1.0)
 
 `drive.readonly` is a Google *restricted* scope. Options: keep the consent screen in Testing (max 100 users, weekly re-auth); use an **Internal** app on a CUBE-administered Google Workspace (no cap, no verification); or go through Google verification. Tracked in [#19](https://github.com/uiuc-cube-consulting/desktop-ai/issues/19).
+
+**Decision (2026-10-15):** v1.0 ships with the consent screen in **Testing**.
+**Why:**
+- It costs nothing and needs no review, so it doesn't put the October 29 launch at risk.
+- CUBE is well under the 100-user cap.
+- The app already handles the weekly expiry: Drive asks you to "Reconnect Google", and chat keeps working meanwhile.
+- An Internal app would need Illinois IT to approve it in the university's Google tenant, and verification of a restricted scope can need a paid security assessment.
+
+**Consequences:**
+- Every member has to be added twice: as a Google **test user**, and on the in-app allowlist.
+- Each member reconnects Google about once a week.
+- Google shows an "unverified app" screen on first sign-in. INSTALL.md explains it.
+
+**Revisit after launch** if CUBE gets its own Google Workspace (then make it Internal) or grows past about 80 members.
 
 ## 2026-10-11: Design tokens live in one file, and gold text gets its own darker token
 

@@ -240,3 +240,8 @@ The redesign was meant to be visual only. These are the places where something v
 - At most 2,000 rows per tab.
 - If embedding fails, the app falls back to the first 4,000 characters.
 
+## 2026-10-14: Source cards name their project only in cross-project chats, and only for chats and notes
+
+**Decision:** `ChatView` passes a `projectId → name` map (from `useSession().projects`) down to `SourceCards` only when the chat has no single project. `sourceProjectName()` returns a name for chat and note sources and nothing for Drive sources.
+**Why:** In a single-project chat every card would carry the same project name, which is clutter. Chat and note sources carry a `projectId`; Drive sources don't, and cross-project chats don't search Drive anyway (see "Retrieval scope"). The names are already in the session, so there are no extra queries.
+**Alternatives:** always showing the project name (noisy); adding `projectId` to Drive sources (not needed while Drive isn't searched in cross-project chats; revisit if that changes).

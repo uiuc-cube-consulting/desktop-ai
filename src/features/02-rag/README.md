@@ -11,6 +11,7 @@ For each question this feature embeds the question **locally**, searches the pro
   chunking.ts           paragraph-aware overlapping chunks (+ test)
   indexer.ts            indexExchange, reindexNote, backfillNoteIndex (+ test)
   SourceCards.tsx       clickable cards: chat / note / Drive
+  sourceProject.ts      project name shown on chat/note cards in cross-project chats (+ test)
 ```
 System prompt: `src/lib/prompts/system.ts`.
 

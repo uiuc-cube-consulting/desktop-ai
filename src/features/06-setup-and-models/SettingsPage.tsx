@@ -1,5 +1,5 @@
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { Download, HardDrive, LogOut, RefreshCw, Trash2 } from 'lucide-react';
+import { Compass, Download, HardDrive, LogOut, RefreshCw, Trash2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ErrorState } from '@/components/ErrorState';
 import { PageHeader } from '@/components/PageHeader';
@@ -58,7 +58,14 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function SettingsPage({ chatModel }: { chatModel: string }) {
+export function SettingsPage({
+  chatModel,
+  onShowTour,
+}: {
+  chatModel: string;
+  /** Re-opens the first-run tour (#18). Not offered on the "please update" screen. */
+  onShowTour?: () => void;
+}) {
   const { config, configSource, profile, access, signOut } = useSession();
   const { running, version, recheck } = useOllamaStatus();
   const [update, setUpdate] = useState<UpdateInfo | null | undefined>(undefined);
@@ -241,6 +248,11 @@ export function SettingsPage({ chatModel }: { chatModel: string }) {
                 </Button>
               )}
               {installing !== false && <Progress value={installing} className="mt-1" />}
+              {onShowTour && (
+                <Button variant="ghost" className="ml-auto" onClick={onShowTour}>
+                  <Compass /> Show the tour
+                </Button>
+              )}
             </>
           }
         >

@@ -1,6 +1,6 @@
 # 28 · In-app onboarding guide
 
-> Status: **Not started** · Issue #18 · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `good first issue`
+> Status: **Built** (v1.0). See README.md · Issue #18 · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `good first issue`
 
 ## Problem
 People need to trust the tool with NDA material and understand that chats are shared with their project.
@@ -12,10 +12,10 @@ A short first-run walkthrough (after setup) explaining what's private, what's sh
 As a new consultant, I want a 60-second tour that tells me what stays on my laptop, who can see my chats, and how to use `/` templates and sources.
 
 ## Acceptance criteria
-- [ ] 3–5 steps shown once after first sign-in (re-openable from Settings → "Show the tour")
-- [ ] Content: model runs locally; chats are visible to your project team (and leads/execs); Drive is searched with your own access; notes make answers better; `/` templates; click citations
-- [ ] Copy reviewed against docs/PRIVACY.md and docs/ACCESS_MODEL.md (they're the source of truth)
-- [ ] Completion stored locally
+- [x] 3–5 steps shown once after first sign-in (re-openable from Settings → "Show the tour")
+- [x] Content: model runs locally; chats are visible to your project team (and leads/execs); Drive is searched with your own access; notes make answers better; `/` templates; click citations
+- [x] Copy reviewed against docs/PRIVACY.md and docs/ACCESS_MODEL.md (they're the source of truth)
+- [x] Completion stored locally
 
 ## Files you'll likely touch
 - `src/features/28-onboarding-guide/*`

@@ -15,6 +15,7 @@ supabase test db      # or: npm run test:db
 | `050_chunks_and_match_test.sql` | embeddings + `match_chunks` cannot leak other projects |
 | `060_config_and_templates_test.sql` | `app_config`, `prompt_templates` |
 | `070_signup_allowlist_test.sql` | allowlist trigger + Auth hook |
+| `080_admin_console_test.sql` | pending memberships (exec-only, applied on first sign-in, never block sign-in), PM/SC limits across pending + members, `admin_add_project_member`, `set_current_semester`, keep-one-active-exec |
 
 Every file runs in a transaction and rolls back. The tests use the **fixed IDs from `supabase/seed.sql`** (listed at the top of each file). When you add seed data, append it. Don't change existing IDs.
 

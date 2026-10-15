@@ -159,3 +159,30 @@ The redesign was meant to be visual only. These are the places where something v
 ## 2026-10-11: Design screenshots were taken with `gemma3:4b`
 
 `docs/screenshots/` was captured against the local seed. During capture, the local `app_config` pointed at `gemma3:4b`, a model already on the dev machine; this avoided a 5 GB `qwen3:8b` download just for screenshots. In production the status pill and headers show whatever `app_config` says (default `qwen3:8b`). `supabase db reset` restored the default afterwards, and pgTAP passes on the clean seed.
+
+## 2026-10-16: Admin console, and adding people to projects before they sign in
+
+**Decision:** The admin console ([#1](https://github.com/uiuc-cube-consulting/desktop-ai/issues/1)) lets execs add someone to a project **by email**, even if they've never signed in.
+- The email is allowlisted and stored in `pending_project_members`.
+- On first sign-in, `handle_new_user` turns those rows into real memberships.
+
+**Why:**
+- On launch day, execs set up every team in advance.
+- Without this, every member would sign in to an empty app and wait for an exec to assign them one by one, because `project_members` needs a profile and profiles only exist after sign-in.
+
+**Guardrails (all tested in `080_admin_console_test.sql`):**
+- Pending rows are exec-only.
+- The PM/SC limits count pending people, so applying a pending row can't break them.
+- A pending row that can no longer apply (for example, someone became PM via the dashboard meanwhile) is skipped with a warning, and **never blocks sign-in**.
+- A pending row can't be created for someone who already signed in.
+
+**Also:**
+- `admin_add_project_member()` does allowlist + member-or-pending in one call.
+- `set_current_semester()` switches semesters atomically.
+- A trigger stops the app from demoting or deactivating the **last active exec**, so execs can't lock everyone out. The dashboard can still do it.
+- The RPCs are SECURITY INVOKER, so RLS applies exactly as for direct writes.
+
+**`session.refresh()` reloads in the background** (no full-screen spinner), so the page you're on stays open after an admin change.
+
+**Alternatives:** wait for sign-in before assigning (bad launch-day experience); a SECURITY DEFINER admin API (more surface to get wrong than RLS + invoker functions).
+

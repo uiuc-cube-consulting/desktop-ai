@@ -52,7 +52,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
   const [configSource, setConfigSource] = useState<SessionState['configSource']>('default');
 
-  const load = useCallback(async (s: Session | null) => {
+  // `background` reloads without the full-screen "Loading your projects…" state, so the
+  // current page stays open (e.g. after an exec changes projects in Admin).
+  const load = useCallback(async (s: Session | null, background = false) => {
     setSession(s);
     if (!s) {
       setProfile(null);
@@ -61,7 +63,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!background) setLoading(true);
     const uid = s.user.id;
     const [prof, mems, projs, cfg] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
@@ -119,7 +121,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     access,
     config,
     configSource,
-    refresh: () => supabase.auth.getSession().then(({ data }) => load(data.session)),
+    refresh: () => supabase.auth.getSession().then(({ data }) => load(data.session, true)),
     signOut: async () => {
       await driveTokens.clear();
       await supabase.auth.signOut();

@@ -1,6 +1,6 @@
 [package]
 name = "cube-desktop-ai"
-version = "0.1.0"
+version = "0.9.0"
 description = "CUBE Desktop AI: local, private AI assistant for CUBE Consulting"
 authors = ["CUBE Consulting"]
 edition = "2021"

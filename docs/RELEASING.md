@@ -72,6 +72,8 @@ Apps download the new model in the background on next launch, with a banner show
 
 ## First-install warnings (unsigned builds)
 
+macOS builds are **ad-hoc signed** (`bundle.macOS.signingIdentity: "-"` in `tauri.conf.json`). That's free and needs no Apple account. Without it, Apple Silicon Macs call a downloaded app **"damaged"** and the only fix is a Terminal command. With it, people get the normal "Open Anyway" path described in [INSTALL.md](INSTALL.md).
+
 Until code signing is set up (issue "macOS notarization & Windows code signing"):
-- **macOS:** right-click the app → Open → Open, the first time.
+- **macOS:** System Settings → Privacy & Security → **Open Anyway**, the first time (macOS 15 removed the right-click → Open shortcut).
 - **Windows:** SmartScreen → "More info" → "Run anyway".

@@ -20,6 +20,7 @@ import { ProjectPage } from './features/01-chat/ProjectPage';
 import { Sidebar, type Selection } from './features/01-chat/Sidebar';
 import { buildSidebar } from './features/01-chat/sidebarModel';
 import { FirstRun } from './features/06-setup-and-models/FirstRun';
+import { AdminPage, type AdminTab } from './features/11-admin-console/AdminPage';
 import { setupFlag } from './features/06-setup-and-models/modelManager';
 import { SettingsPage } from './features/06-setup-and-models/SettingsPage';
 import { useBackgroundModelSync } from './features/06-setup-and-models/useBackgroundModelSync';
@@ -31,7 +32,8 @@ type View =
   | { kind: 'chat'; chatId: string; key: string }
   | { kind: 'draft'; projectId: string | null; key: string }
   | { kind: 'project'; projectId: string; tab: 'chats' | 'info' }
-  | { kind: 'settings' };
+  | { kind: 'settings' }
+  | { kind: 'admin'; tab: AdminTab };
 
 let draftCounter = 0;
 
@@ -165,6 +167,7 @@ function Main() {
     if (sel.kind === 'chat') openChat(sel.chatId);
     else if (sel.kind === 'project')
       setView({ kind: 'project', projectId: sel.projectId, tab: 'chats' });
+    else if (sel.kind === 'admin') setView({ kind: 'admin', tab: 'projects' });
     else setView({ kind: 'settings' });
   };
 
@@ -175,11 +178,15 @@ function Main() {
         ? { kind: 'project', projectId: view.projectId }
         : view.kind === 'settings'
           ? { kind: 'settings' }
-          : null;
+          : view.kind === 'admin'
+            ? { kind: 'admin' }
+            : null;
 
   let content: React.ReactNode;
   if (view.kind === 'settings') {
     content = <SettingsPage chatModel={sync.chatModel} />;
+  } else if (view.kind === 'admin') {
+    content = <AdminPage tab={view.tab} onTab={(tab) => setView({ kind: 'admin', tab })} />;
   } else if (view.kind === 'project') {
     const project = projectsById.get(view.projectId);
     content = project ? (

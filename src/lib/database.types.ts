@@ -191,6 +191,46 @@ export type Database = {
           },
         ];
       };
+      pending_project_members: {
+        Row: {
+          added_by: string | null;
+          created_at: string;
+          email: string;
+          project_id: string;
+          role: Database['public']['Enums']['project_role'];
+        };
+        ComputedFields: never;
+        Insert: {
+          added_by?: string | null;
+          created_at?: string;
+          email: string;
+          project_id: string;
+          role: Database['public']['Enums']['project_role'];
+        };
+        Update: {
+          added_by?: string | null;
+          created_at?: string;
+          email?: string;
+          project_id?: string;
+          role?: Database['public']['Enums']['project_role'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pending_project_members_email_fkey';
+            columns: ['email'];
+            isOneToOne: false;
+            referencedRelation: 'allowed_emails';
+            referencedColumns: ['email'];
+          },
+          {
+            foreignKeyName: 'pending_project_members_project_id_fkey';
+            columns: ['project_id'];
+            isOneToOne: false;
+            referencedRelation: 'projects';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           active: boolean;
@@ -429,6 +469,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_add_project_member: {
+        Args: {
+          p_email: string;
+          p_project_id: string;
+          p_role: Database['public']['Enums']['project_role'];
+        };
+        Returns: string;
+      };
       can_read_project: { Args: { p_project_id: string }; Returns: boolean };
       can_write_project_notes: { Args: { p_project_id: string }; Returns: boolean };
       hook_before_user_created: { Args: { event: Json }; Returns: Json };
@@ -453,6 +501,7 @@ export type Database = {
           source_type: Database['public']['Enums']['chunk_source'];
         }[];
       };
+      set_current_semester: { Args: { p_semester_id: string }; Returns: undefined };
     };
     Enums: {
       chunk_source: 'chat' | 'note';

@@ -125,31 +125,23 @@ After changing a migration: `supabase db reset` (re-applies everything + seed), 
 
 ### 3. First exec and org data
 
-Until the admin console exists ([#1](https://github.com/uiuc-cube-consulting/desktop-ai/issues/1)), run these in the Supabase SQL editor:
+Only the **first exec** needs SQL. Run this once in the Supabase SQL editor (lower-case email):
 
 ```sql
--- 1. Let the first exec sign up (grant_exec makes them an exec automatically)
 insert into allowed_emails (email, grant_exec) values ('first.exec@illinois.edu', true);
-
--- 2. Allow members (lower-case emails)
-insert into allowed_emails (email) values ('netid1@illinois.edu'), ('netid2@illinois.edu');
-
--- 3. Semester (only one can be current)
 insert into semesters (name, starts_on, ends_on, is_current)
 values ('Fall 2026', '2026-08-24', '2026-12-18', true);
-
--- 4. Project, with its Drive folder (the ID at the end of the folder URL:
---    https://drive.google.com/drive/folders/<THIS PART>)
-insert into projects (semester_id, name, client_name, drive_folder_id)
-select id, 'Acme Retail', 'Acme', '1AbCdEf...' from semesters where is_current;
-
--- 5. Members, after they've signed in once (so a profile exists)
-insert into project_members (project_id, user_id, role)
-select p.id, pr.id, 'pm' from projects p, profiles pr
-where p.name = 'Acme Retail' and pr.email = 'netid1@illinois.edu';
 ```
 
-Each project allows 1 PM and at most 2 SCs. The database rejects anything more.
+Then sign in to the app as that person and do everything else in **Admin** (sidebar footer):
+- **People:** paste members' emails so they can sign in. Make other execs here, too.
+- **Projects & teams:** create each project, paste its Drive folder link, and add the PM, SCs and consultants **by email**. People who haven't signed in yet are added as "Joins on first sign-in", so they land straight in their project.
+- **Semesters:** add the next semester and make it current when it starts.
+- **App settings:** change models and other `app_config` values.
+
+Remember that in Testing mode every member must also be a Google **test user** (§2).
+
+The database enforces the rules (1 PM and at most 2 SCs per project, exec-only changes, at least one active exec), so the dashboard is only needed to recover from mistakes.
 
 ### 4. Releases and auto-update
 

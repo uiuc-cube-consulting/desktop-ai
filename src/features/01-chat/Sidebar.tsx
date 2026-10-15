@@ -7,6 +7,7 @@ import {
   PanelLeftOpen,
   Plus,
   Settings,
+  ShieldCheck,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Logo, LogoMark } from '@/components/Logo';
@@ -34,6 +35,7 @@ export type Selection =
   | { kind: 'chat'; chatId: string }
   | { kind: 'project'; projectId: string }
   | { kind: 'settings' }
+  | { kind: 'admin' }
   | null;
 
 export interface SidebarStatus {
@@ -200,7 +202,15 @@ function SectionLabel({ children, icon }: { children: ReactNode; icon?: ReactNod
   );
 }
 
-function UserMenu({ collapsed, onSettings }: { collapsed: boolean; onSettings: () => void }) {
+function UserMenu({
+  collapsed,
+  onSettings,
+  onAdmin,
+}: {
+  collapsed: boolean;
+  onSettings: () => void;
+  onAdmin: () => void;
+}) {
   const { profile, access, signOut } = useSession();
   const name = profile?.full_name || profile?.email || 'Signed in';
   return (
@@ -238,6 +248,11 @@ function UserMenu({ collapsed, onSettings }: { collapsed: boolean; onSettings: (
         <DropdownMenuItem onSelect={onSettings}>
           <Settings /> Settings
         </DropdownMenuItem>
+        {access.isExec && (
+          <DropdownMenuItem onSelect={onAdmin}>
+            <ShieldCheck /> Admin
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => void signOut()}>
           <LogOut /> Sign out
         </DropdownMenuItem>
@@ -286,6 +301,7 @@ export function Sidebar({
     });
   };
   const openSettings = () => onSelect({ kind: 'settings' });
+  const openAdmin = () => onSelect({ kind: 'admin' });
 
   if (collapsed) {
     return (
@@ -303,12 +319,19 @@ export function Sidebar({
         </IconTip>
         <div className="flex-1" />
         <StatusPill compact {...status} />
+        {access.isExec && (
+          <IconTip label="Admin">
+            <Button variant="ghost" size="icon" onClick={openAdmin} aria-label="Admin">
+              <ShieldCheck />
+            </Button>
+          </IconTip>
+        )}
         <IconTip label="Settings">
           <Button variant="ghost" size="icon" onClick={openSettings} aria-label="Settings">
             <Settings />
           </Button>
         </IconTip>
-        <UserMenu collapsed onSettings={openSettings} />
+        <UserMenu collapsed onSettings={openSettings} onAdmin={openAdmin} />
       </aside>
     );
   }
@@ -413,7 +436,21 @@ export function Sidebar({
       </ScrollArea>
       <div className="space-y-2 border-t border-border p-2">
         <StatusPill {...status} className="w-full" />
-        <UserMenu collapsed={false} onSettings={openSettings} />
+        {access.isExec && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              'w-full justify-start',
+              selection?.kind === 'admin' && 'bg-subtle-hover text-fg',
+            )}
+            onClick={openAdmin}
+            aria-current={selection?.kind === 'admin' ? 'page' : undefined}
+          >
+            <ShieldCheck /> Admin
+          </Button>
+        )}
+        <UserMenu collapsed={false} onSettings={openSettings} onAdmin={openAdmin} />
       </div>
     </aside>
   );

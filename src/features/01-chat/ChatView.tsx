@@ -1,5 +1,5 @@
 import { MoreHorizontal, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState, Notice } from '@/components/ErrorState';
@@ -26,6 +26,7 @@ import type { SourceNav } from '../02-rag/SourceCards';
 import { deleteChat, renameChat, type Chat } from './chatApi';
 import { Composer } from './Composer';
 import { MessageList } from './MessageList';
+import { useFollowBottom } from './useFollowBottom';
 import { useChat } from './useChat';
 
 function LoadingMessages() {
@@ -72,6 +73,14 @@ export function ChatView({
 }) {
   const { session, access } = useSession();
   const c = useChat({ chat, draftProjectId, project, chatModel, onChatCreated, onChatChanged });
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // Follow a streaming answer if you're at the bottom; jump down when you send a message (or a
+  // chat loads). Keyed on user messages, so a finished answer never yanks you back down.
+  useFollowBottom(
+    scrollRef,
+    `${c.messages.length}:${c.streamText.length}:${c.phase}`,
+    c.messages.filter((m) => m.role === 'user').length,
+  );
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -151,7 +160,7 @@ export function ChatView({
           chat can continue it.
         </ReadOnlyBanner>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
         {c.loading && <LoadingMessages />}
         {empty && (
           <EmptyState

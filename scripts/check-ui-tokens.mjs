@@ -10,9 +10,10 @@
 //   - Tailwind's default palette (bg-slate-100, text-red-600, …). It's switched off in
 //     tokens.css anyway, so these would silently do nothing.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SRC = join(ROOT, 'src');
 const ALLOWED = new Set(['src/styles/tokens.css']);
 const EXT = /\.(tsx?|css)$/;
@@ -43,9 +44,9 @@ function walk(dir) {
 
 let problems = 0;
 for (const file of walk(SRC)) {
-  const rel = relative(ROOT, file);
+  const rel = relative(ROOT, file).split(sep).join('/'); // forward slashes on Windows too
   if (ALLOWED.has(rel) || rel.endsWith('database.types.ts')) continue;
-  const lines = readFileSync(file, 'utf8').split('\n');
+  const lines = readFileSync(file, 'utf8').split(/\r?\n/);
   lines.forEach((line, i) => {
     // Comments can talk about colors.
     const code = line.replace(/\/\/.*$/, '').replace(/\/\*.*?\*\//g, '');

@@ -113,3 +113,46 @@ describe('no-sources prompt', () => {
     expect(formatSources([])).toMatch(/Do not write any \[n\] citations/);
   });
 });
+
+describe('cross-project attribution', () => {
+  const names = new Map([
+    ['acme', 'Acme Retail Expansion'],
+    ['cafe', 'Corner Cafe Pricing'],
+  ]);
+  const ctx = (projectId: string, title: string, text: string): RetrievedContext => ({
+    score: 1,
+    text,
+    source: { kind: 'note', noteId: title, projectId, title, snippet: '' },
+  });
+  const contexts = [
+    ctx('cafe', 'Final recommendation', 'Raise drip coffee price by $0.25.'),
+    ctx('acme', 'Client contacts', 'Jordan Lee, VP Strategy.'),
+  ];
+
+  it('labels each source with its project in a cross-project chat', () => {
+    const msgs = buildMessages({
+      history: [],
+      question: 'Pricing?',
+      contexts,
+      projectNames: names,
+    });
+    const user = msgs.at(-1)!.content;
+    expect(user).toContain(
+      "label=\"Project note from project 'Corner Cafe Pricing': 'Final recommendation'\"",
+    );
+    expect(user).toContain("from project 'Acme Retail Expansion'");
+    expect(msgs[0]!.content).toMatch(/Never attribute one project's facts/);
+  });
+
+  it('adds nothing in a single-project chat', () => {
+    const msgs = buildMessages({
+      history: [],
+      question: 'Pricing?',
+      contexts,
+      projectName: 'Acme Retail Expansion',
+      projectNames: names,
+    });
+    expect(msgs.at(-1)!.content).not.toContain('from project');
+    expect(msgs[0]!.content).not.toMatch(/Never attribute/);
+  });
+});

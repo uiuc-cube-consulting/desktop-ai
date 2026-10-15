@@ -48,6 +48,7 @@ Newest last. Each entry: what we decided, why, and what we considered instead. A
 - an exec cross-project chat retrieves from **all projects** (`project_ids = null`, still RLS-limited), with **no** Drive search.
 
 **Why:** Answers stay focused and predictable, and nobody gets surprised by another client's material appearing in their answer. Browsing other projects is a UI action, not something retrieval does silently.
+**Cross-project attribution (2026-10-16, [#39](https://github.com/uiuc-cube-consulting/desktop-ai/issues/39)):** in cross-project chats, each chat or note source is labelled for the model with its project (`Project note from project "…"`). The system prompt also says to name the project and never move one client's facts to another. Before this, the model credited Corner Cafe's pricing advice to Acme. Single-project chats are unchanged.
 **Easy to change:** edit `retrievalScope()` and its tests. For example, let PMs/SCs include their other current projects. RLS still guarantees nobody retrieves what they can't read.
 
 ## 2026-10-11: `match_chunks` is SECURITY INVOKER

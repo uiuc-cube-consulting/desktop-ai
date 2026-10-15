@@ -18,15 +18,26 @@ export const DEFAULT_BUDGET: PromptBudget = {
   maxHistoryMessages: 10,
 };
 
-export function sourceLabel(s: Source): string {
+/**
+ * How a source is introduced to the model. `projectName` is passed only in cross-project
+ * chats, where sources come from several clients and the model must not mix them up.
+ */
+export function sourceLabel(s: Source, projectName?: string): string {
+  const from = projectName ? ` from project "${projectName}"` : '';
   switch (s.kind) {
     case 'chat':
-      return `Earlier project chat (past AI answer, may be wrong): "${s.title}"`;
+      return `Earlier project chat${from} (past AI answer, may be wrong): "${s.title}"`;
     case 'note':
-      return `Project note: "${s.title}"`;
+      return `Project note${from}: "${s.title}"`;
     case 'drive':
       return `Google Drive file: "${s.title}"`;
   }
+}
+
+/** The project a chat/note source belongs to, if names were given (cross-project chats). */
+function projectOf(s: Source, projectNames?: ReadonlyMap<string, string>): string | undefined {
+  if (!projectNames || s.kind === 'drive' || !s.projectId) return undefined;
+  return projectNames.get(s.projectId);
 }
 
 export function truncate(text: string, max: number): string {
@@ -62,7 +73,10 @@ function escapeSourceText(text: string): string {
   return text.replace(/<\/?(sources|source)[^>]*>/gi, '');
 }
 
-export function formatSources(contexts: RetrievedContext[]): string {
+export function formatSources(
+  contexts: RetrievedContext[],
+  projectNames?: ReadonlyMap<string, string>,
+): string {
   if (contexts.length === 0) {
     return "<sources>\n(no project sources found)\n</sources>\nThere are NO sources for this question. Do not write any [n] citations. If the answer depends on project facts, say you don't know.";
   }
@@ -71,7 +85,8 @@ export function formatSources(contexts: RetrievedContext[]): string {
       const text = c.text
         ? escapeSourceText(c.text)
         : '(file found but its type is not supported yet; mention it by name only)';
-      return `<source id="${i + 1}" label="${sourceLabel(c.source).replace(/"/g, "'")}">\n${text}\n</source>`;
+      const label = sourceLabel(c.source, projectOf(c.source, projectNames));
+      return `<source id="${i + 1}" label="${label.replace(/"/g, "'")}">\n${text}\n</source>`;
     })
     .join('\n\n');
   return `<sources>\n${body}\n</sources>`;
@@ -82,19 +97,22 @@ export function buildMessages(opts: {
   question: string;
   contexts: RetrievedContext[];
   projectName?: string | null;
+  /** projectId → name. Used only in cross-project chats (no `projectName`). */
+  projectNames?: ReadonlyMap<string, string>;
   budget?: PromptBudget;
 }): ChatMessage[] {
   const budget = opts.budget ?? DEFAULT_BUDGET;
   const history = opts.history.filter((m) => m.role !== 'system').slice(-budget.maxHistoryMessages);
   const scopeLine = opts.projectName
     ? `This chat belongs to the project "${opts.projectName}".`
-    : 'This is a cross-project chat; sources may come from several projects.';
+    : "This is a cross-project chat; sources come from several different client projects, and each source label says which project it is from. When you use a source, name its project. Never attribute one project's facts, numbers or recommendations to another project.";
+  const projectNames = opts.projectName ? undefined : opts.projectNames;
   return [
     { role: 'system', content: `${SYSTEM_PROMPT}\n\n${scopeLine}` },
     ...history,
     {
       role: 'user',
-      content: `${formatSources(opts.contexts)}\n\nQuestion: ${opts.question}`,
+      content: `${formatSources(opts.contexts, projectNames)}\n\nQuestion: ${opts.question}`,
     },
   ];
 }

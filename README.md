@@ -2,6 +2,8 @@
 
 An internal AI assistant for CUBE Consulting at UIUC. It runs on each member's laptop and knows about your project: its notes, earlier chats, and its Google Drive folder.
 
+**CUBE members: to install the app, follow [docs/INSTALL.md](docs/INSTALL.md).** The rest of this page is for developers.
+
 ![CUBE Desktop AI: a project chat with an answer that cites project notes and earlier chats](docs/screenshots/chat.png)
 
 <sub>A PM's project chat: the header shows where the chat is filed, your role and what the AI searches; citations link to the source cards; the sidebar pill shows the model running locally. More screens in [docs/screenshots](docs/screenshots/). Seeded fake data.</sub>

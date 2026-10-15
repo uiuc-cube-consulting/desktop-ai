@@ -6,6 +6,12 @@
 2. `.github/workflows/release.yml` builds installers for **macOS Apple Silicon**, **macOS Intel** and **Windows** with `tauri-apps/tauri-action`, signs the **update bundles** with our updater key, and attaches everything to a **draft** GitHub release, including `latest.json`.
 3. The `publish` job copies the update bundles and a rewritten `latest.json` into the **public Supabase Storage bucket `app-releases`**, then publishes the GitHub release.
 4. Installed apps check `<SUPABASE_URL>/storage/v1/object/public/app-releases/latest.json` on launch and from Settings → "Check for updates". They verify the signature, install, and restart.
+5. The same job publishes the **first-install files** under stable names that always point at the newest release. [INSTALL.md](INSTALL.md) links to these, because members can't download from a private repo's GitHub Releases:
+   - `<SUPABASE_URL>/storage/v1/object/public/app-releases/download/CUBE-Desktop-AI-mac-apple-silicon.dmg`
+   - `…/download/CUBE-Desktop-AI-mac-intel.dmg`
+   - `…/download/CUBE-Desktop-AI-windows-setup.exe`
+
+   If any of the three is missing from the release, the job fails before uploading anything.
 
 The repo is private, which is why we don't point the updater at GitHub Releases ([DECISIONS](DECISIONS.md)).
 

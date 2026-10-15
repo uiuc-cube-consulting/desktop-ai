@@ -9,6 +9,8 @@ import { ensureModels, type ModelStatus } from './modelManager';
 export function useBackgroundModelSync(config: AppConfig, enabled: boolean) {
   const [status, setStatus] = useState<ModelStatus | null>(null);
   const [chatModel, setChatModel] = useState<string>(config.chatModel);
+  /** The models this laptop needs are all present (so background embedding can run). */
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
@@ -18,15 +20,18 @@ export function useBackgroundModelSync(config: AppConfig, enabled: boolean) {
       const wanted = requiredModels(config, sys.totalMemoryBytes);
       setChatModel(wanted[0]!);
       if ((await ollama().version()) === null) return;
-      await ensureModels(
+      const ok = await ensureModels(
         ollama(),
         wanted,
         (s) => setStatus(s.state === 'present' ? null : s),
         ctrl.signal,
-      ).catch(() => undefined);
+      )
+        .then(() => true)
+        .catch(() => false);
+      if (ok && !ctrl.signal.aborted) setReady(true);
     })();
     return () => ctrl.abort();
   }, [config, enabled]);
 
-  return { pulling: status?.state === 'pulling' ? status : null, chatModel };
+  return { pulling: status?.state === 'pulling' ? status : null, chatModel, ready };
 }

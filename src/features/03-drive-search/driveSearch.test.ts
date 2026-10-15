@@ -209,3 +209,52 @@ describe('searchDrive sends the relevant part of long files', () => {
     expect(doc!.text.length).toBeLessThanOrEqual(800);
   });
 });
+
+describe('Google Sheets: every tab', () => {
+  beforeEach(() => clearFolderTreeCache());
+
+  it('exports .xlsx and extracts it on the laptop when the extractor is available', async () => {
+    const sheet = {
+      id: 's1',
+      name: 'Budget',
+      mimeType: 'application/vnd.google-apps.spreadsheet',
+      modifiedTime: '2026-10-01T00:00:00Z',
+    };
+    const fetchFn = fakeFetch({
+      '/export': () => new Response(new Uint8Array([80, 75])),
+      '/files?': (url) => {
+        const q = new URL(url).searchParams.get('q')!;
+        if (q.includes("mimeType = 'application/vnd.google-apps.folder'"))
+          return jsonResponse({ files: [] });
+        return jsonResponse({ files: [sheet] });
+      },
+    });
+    const formats: string[] = [];
+    const cache = new Map<string, string>();
+    const [out] = await searchDrive(
+      {
+        drive: new DriveClient(
+          async () => 'tok',
+          fetchFn,
+          async (_b, f) => {
+            formats.push(f);
+            return 'Sheet: Budget\nRent | 4200\n\nSheet: Sites\nUrbana | Downtown';
+          },
+        ),
+        cache: {
+          get: async (k: string) => cache.get(k) ?? null,
+          put: async (k: string, v: string) => void cache.set(k, v),
+        },
+        complete: async () => '["budget"]',
+      },
+      { question: 'budget?', folderIds: ['root'], maxFiles: 1 },
+    );
+    expect(formats).toEqual(['xlsx']);
+    const exportCall = fetchFn.calls.find((c) => c.url.includes('/export'))!;
+    expect(new URL(exportCall.url).searchParams.get('mimeType')).toBe(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    expect(out!.text).toContain('Sheet: Sites');
+    expect([...cache.keys()]).toEqual(['s1:2026-10-01T00:00:00Z:all-tabs']);
+  });
+});

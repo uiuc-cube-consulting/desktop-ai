@@ -4,7 +4,13 @@
 // Drive text is used for this one prompt and the local cache only. It is never sent to Supabase.
 import type { RetrievedContext } from '@/lib/types';
 import { truncate } from '../02-rag/buildPrompt';
-import { DriveClient, buildSearchQuery, extractionFor, type DriveFile } from './driveClient';
+import {
+  DriveClient,
+  GOOGLE_SHEET,
+  buildSearchQuery,
+  extractionFor,
+  type DriveFile,
+} from './driveClient';
 import type { Embedder } from '../02-rag/retrieve';
 import { relevantExcerpt } from './excerpt';
 import { parseQueries, rewriteMessages } from './queryRewrite';
@@ -82,7 +88,8 @@ export const UNREADABLE = {
 };
 
 export function cacheKey(f: DriveFile): string {
-  return `${f.id}:${f.modifiedTime}`;
+  // Sheets used to be cached as first-tab CSV; ":all-tabs" makes old entries miss.
+  return `${f.id}:${f.modifiedTime}${f.mimeType === GOOGLE_SHEET ? ':all-tabs' : ''}`;
 }
 
 export function driveUrl(f: DriveFile): string {
@@ -159,7 +166,8 @@ export async function searchDrive(
         try {
           text = await deps.drive.extractText(file, opts.signal);
         } catch (e) {
-          if (how.kind !== 'document' || opts.signal?.aborted) throw e;
+          const parsed = how.kind === 'document' || file.mimeType === GOOGLE_SHEET;
+          if (!parsed || opts.signal?.aborted) throw e;
           return cardOnly(UNREADABLE.broken); // one odd file shouldn't fail the whole answer
         }
         if (text == null) return cardOnly(UNREADABLE.type);

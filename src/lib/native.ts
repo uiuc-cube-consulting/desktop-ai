@@ -28,7 +28,7 @@ export const secrets = {
  */
 export async function extractDocument(
   bytes: Uint8Array,
-  format: 'pdf' | 'docx' | 'pptx',
+  format: 'pdf' | 'docx' | 'pptx' | 'xlsx',
 ): Promise<string> {
   if (!isTauri()) throw new Error('Reading PDF/Word/PowerPoint needs the desktop app.');
   return invoke<string>('extract_document', bytes, { headers: { format } });

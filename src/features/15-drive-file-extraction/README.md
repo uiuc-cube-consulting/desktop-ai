@@ -7,8 +7,9 @@ Drive search used to find PDFs and Office files but couldn't read them. Now the 
 | PDF | `pdf-extract`. Scans with no text layer show a "No text found" card. |
 | Word `.docx` | Unzip, read `word/document.xml` text runs, one line per paragraph |
 | PowerPoint `.pptx` | Unzip, read every `ppt/slides/slideN.xml` in slide order, as "Slide N:" sections |
+| Excel `.xlsx`, and **Google Sheets** (exported as .xlsx so every tab is read) | Each tab in tab order as "Sheet: name", one line per row, cells joined with ` | ` (up to 2,000 rows per tab) |
 
-Limits: files over 20 MB aren't downloaded; one odd file becomes a card instead of failing the answer. Not supported: OCR, `.doc`/`.ppt`, Excel.
+Limits: files over 20 MB aren't downloaded; one odd file becomes a card instead of failing the answer. Not supported: OCR, `.doc`/`.ppt`/`.xls`.
 
 ```
 15-drive-file-extraction/

@@ -1,5 +1,6 @@
-//! Text extraction for Drive files Google can't export for us: PDF, Word (.docx) and
-//! PowerPoint (.pptx). Runs on the laptop, on a background thread; nothing is uploaded.
+//! Text extraction for Drive files Google can't export as text for us: PDF, Word (.docx),
+//! PowerPoint (.pptx) and Excel (.xlsx, which is also how Google Sheets are exported so that
+//! every tab is read). Runs on the laptop, on a background thread; nothing is uploaded.
 //!
 //! The frontend downloads the file with the user's own Drive token and sends the raw bytes
 //! here (`invoke('extract_document', bytes, { headers: { format } })`).
@@ -19,6 +20,7 @@ pub enum Format {
     Pdf,
     Docx,
     Pptx,
+    Xlsx,
 }
 
 impl Format {
@@ -27,6 +29,7 @@ impl Format {
             "pdf" => Ok(Self::Pdf),
             "docx" => Ok(Self::Docx),
             "pptx" => Ok(Self::Pptx),
+            "xlsx" => Ok(Self::Xlsx),
             other => Err(format!("Unsupported document format: {other}")),
         }
     }
@@ -41,6 +44,7 @@ pub fn extract(bytes: &[u8], format: Format) -> Result<String, String> {
             xml_text(&read_entry(&mut zip, "word/document.xml")?, b"t", b"p")
         }
         Format::Pptx => extract_pptx(bytes)?,
+        Format::Xlsx => extract_xlsx(bytes)?,
     };
     Ok(tidy(&text))
 }
@@ -84,6 +88,191 @@ fn extract_pptx(bytes: &[u8]) -> Result<String, String> {
     Ok(out)
 }
 
+/// Rows per sheet; spreadsheets can be huge and the prompt only uses a few thousand chars.
+const MAX_ROWS_PER_SHEET: usize = 2_000;
+
+/// Every sheet, in tab order, as "Sheet: <name>" followed by one line per row
+/// (cells separated by " | "). Shared strings and inline strings are resolved.
+fn extract_xlsx(bytes: &[u8]) -> Result<String, String> {
+    let mut zip = open_zip(bytes)?;
+    let workbook = read_entry(&mut zip, "xl/workbook.xml")?;
+    let rels = read_entry(&mut zip, "xl/_rels/workbook.xml.rels")?;
+    let shared = if zip.index_for_name("xl/sharedStrings.xml").is_some() {
+        shared_strings(&read_entry(&mut zip, "xl/sharedStrings.xml")?)
+    } else {
+        Vec::new()
+    };
+    let targets: std::collections::HashMap<String, String> = elements(&rels, b"Relationship")
+        .into_iter()
+        .filter_map(|a| Some((a.get("Id")?.clone(), a.get("Target")?.clone())))
+        .collect();
+    let mut out = String::new();
+    for sheet in elements(&workbook, b"sheet") {
+        let (Some(name), Some(id)) = (sheet.get("name"), sheet.get("id")) else {
+            continue;
+        };
+        let Some(target) = targets.get(id) else {
+            continue;
+        };
+        let path = match target.strip_prefix('/') {
+            Some(abs) => abs.to_string(),
+            None => format!("xl/{target}"),
+        };
+        let rows = sheet_rows(&read_entry(&mut zip, &path)?, &shared);
+        if rows.is_empty() {
+            continue;
+        }
+        out.push_str(&format!("Sheet: {name}\n"));
+        for row in rows {
+            out.push_str(&row);
+            out.push('\n');
+        }
+        out.push('\n');
+        if out.len() > MAX_TEXT_CHARS {
+            break;
+        }
+    }
+    Ok(out)
+}
+
+/// Attributes (by local name) of every `<…:tag …>` element.
+fn elements(xml: &[u8], tag: &[u8]) -> Vec<std::collections::HashMap<String, String>> {
+    let mut reader = Reader::from_reader(xml);
+    let mut buf = Vec::new();
+    let mut out = Vec::new();
+    loop {
+        match reader.read_event_into(&mut buf) {
+            Ok(Event::Start(e)) | Ok(Event::Empty(e)) if e.local_name().as_ref() == tag => {
+                let attrs = e
+                    .attributes()
+                    .flatten()
+                    .filter_map(|a| {
+                        let key = String::from_utf8_lossy(a.key.local_name().as_ref()).into_owned();
+                        Some((key, a.unescape_value().ok()?.into_owned()))
+                    })
+                    .collect();
+                out.push(attrs);
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+        buf.clear();
+    }
+    out
+}
+
+/// xl/sharedStrings.xml: the text of each `<si>` (rich text runs joined).
+fn shared_strings(xml: &[u8]) -> Vec<String> {
+    let mut reader = Reader::from_reader(xml);
+    let mut buf = Vec::new();
+    let mut out = Vec::new();
+    let mut current: Option<String> = None;
+    let mut in_t = false;
+    loop {
+        match reader.read_event_into(&mut buf) {
+            Ok(Event::Start(e)) => match e.local_name().as_ref() {
+                b"si" => current = Some(String::new()),
+                b"t" => in_t = true,
+                _ => {}
+            },
+            Ok(Event::End(e)) => match e.local_name().as_ref() {
+                b"si" => out.push(current.take().unwrap_or_default()),
+                b"t" => in_t = false,
+                _ => {}
+            },
+            Ok(Event::Text(t)) if in_t => {
+                if let (Some(c), Ok(s)) = (current.as_mut(), t.decode()) {
+                    c.push_str(&s);
+                }
+            }
+            Ok(Event::GeneralRef(r)) if in_t => {
+                if let Some(c) = current.as_mut() {
+                    push_entity(c, &r);
+                }
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+        buf.clear();
+    }
+    out
+}
+
+/// One string per non-empty row: cell values in column order, joined with " | ".
+fn sheet_rows(xml: &[u8], shared: &[String]) -> Vec<String> {
+    let mut reader = Reader::from_reader(xml);
+    let mut buf = Vec::new();
+    let mut rows = Vec::new();
+    let mut row: Vec<String> = Vec::new();
+    let mut cell_type = String::new();
+    let mut value = String::new();
+    let mut in_value = false;
+    loop {
+        match reader.read_event_into(&mut buf) {
+            Ok(Event::Start(e)) => match e.local_name().as_ref() {
+                b"row" => row.clear(),
+                b"c" => {
+                    cell_type = e
+                        .attributes()
+                        .flatten()
+                        .find(|a| a.key.local_name().as_ref() == b"t")
+                        .and_then(|a| a.unescape_value().ok().map(|v| v.into_owned()))
+                        .unwrap_or_default();
+                    value.clear();
+                }
+                b"v" | b"t" => in_value = true,
+                _ => {}
+            },
+            Ok(Event::End(e)) => match e.local_name().as_ref() {
+                b"v" | b"t" => in_value = false,
+                b"c" => {
+                    let v = if cell_type == "s" {
+                        value
+                            .trim()
+                            .parse::<usize>()
+                            .ok()
+                            .and_then(|i| shared.get(i).cloned())
+                            .unwrap_or_default()
+                    } else {
+                        value.trim().to_string()
+                    };
+                    row.push(v);
+                }
+                b"row" => {
+                    while row.last().is_some_and(|c| c.is_empty()) {
+                        row.pop();
+                    }
+                    if !row.is_empty() {
+                        rows.push(row.join(" | "));
+                        if rows.len() >= MAX_ROWS_PER_SHEET {
+                            break;
+                        }
+                    }
+                }
+                _ => {}
+            },
+            Ok(Event::Text(t)) if in_value => {
+                if let Ok(s) = t.decode() {
+                    value.push_str(&s);
+                }
+            }
+            Ok(Event::GeneralRef(r)) if in_value => push_entity(&mut value, &r),
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+        buf.clear();
+    }
+    rows
+}
+
+fn push_entity(out: &mut String, r: &quick_xml::events::BytesRef) {
+    if let Ok(Some(c)) = r.resolve_char_ref() {
+        out.push(c);
+    } else if let Ok(name) = r.decode() {
+        out.push_str(resolve_predefined_entity(&name).unwrap_or(""));
+    }
+}
+
 fn open_zip(bytes: &[u8]) -> Result<zip::ZipArchive<Cursor<&[u8]>>, String> {
     zip::ZipArchive::new(Cursor::new(bytes))
         .map_err(|_| "This file isn't a valid Word/PowerPoint document.".to_string())
@@ -123,13 +312,7 @@ fn xml_text(xml: &[u8], text_tag: &[u8], para_tag: &[u8]) -> String {
                     out.push_str(&s);
                 }
             }
-            Ok(Event::GeneralRef(r)) if in_text => {
-                if let Ok(Some(c)) = r.resolve_char_ref() {
-                    out.push(c);
-                } else if let Ok(name) = r.decode() {
-                    out.push_str(resolve_predefined_entity(&name).unwrap_or(""));
-                }
-            }
+            Ok(Event::GeneralRef(r)) if in_text => push_entity(&mut out, &r),
             Ok(Event::Eof) | Err(_) => break,
             _ => {}
         }
@@ -233,10 +416,22 @@ mod tests {
     }
 
     #[test]
+    fn reads_every_sheet_of_an_xlsx_in_tab_order() {
+        let text = extract(&fixture("sample.xlsx"), Format::Xlsx).unwrap();
+        let budget = text.find("Sheet: Budget").unwrap();
+        let sites = text.find("Sheet: Sites").unwrap();
+        assert!(budget < sites, "{text}");
+        assert!(text.contains("Item | Cost"), "{text}");
+        assert!(text.contains("Rent & utilities | 4200"), "{text}");
+        assert!(text.contains("Urbana | Downtown | inline note"), "{text}");
+    }
+
+    #[test]
     fn garbage_is_an_error_not_a_panic() {
         assert!(extract(b"not a pdf", Format::Pdf).is_err());
         assert!(extract(b"not a zip", Format::Docx).is_err());
         assert!(extract(b"not a zip", Format::Pptx).is_err());
+        assert!(extract(b"not a zip", Format::Xlsx).is_err());
     }
 
     #[test]
@@ -294,6 +489,7 @@ mod tests {
             Some("pdf") => Format::Pdf,
             Some("docx") => Format::Docx,
             Some("pptx") => Format::Pptx,
+            Some("xlsx") => Format::Xlsx,
             other => panic!("unknown extension {other:?}"),
         };
         let text = extract(&std::fs::read(&path).unwrap(), format).unwrap();

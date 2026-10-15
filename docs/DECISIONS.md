@@ -226,3 +226,17 @@ The redesign was meant to be visual only. These are the places where something v
 
 **Not done:** OCR for scans; legacy `.doc`/`.ppt`; Excel files. They show as cards to open in Drive.
 
+## 2026-10-16: Long Drive files send their most relevant passages; Sheets send every tab
+
+**Decision ([#25](https://github.com/uiuc-cube-consulting/desktop-ai/issues/25)):**
+- **Excerpts:** when a Drive file's text is longer than the per-file budget (4,000 characters), it's split into ~1,000-character passages and embedded with the local embedding model. The passages closest to the question are sent, in document order, with `[…]` between non-adjacent ones. Before, only the first 4,000 characters were sent.
+- **Caching:** the passage vectors are cached on disk next to the extracted text, keyed by file, version, model and passage size. A second question about the same file only embeds the question.
+- **Sheets:** Google Sheets are exported as `.xlsx` and read by the Rust extractor, so **every tab** is included, as "Sheet: name" sections. Drive's CSV export only returns the first tab. `.xlsx` files in Drive are read the same way.
+
+**Why `.xlsx` and not the Sheets API:** it needs no second Google API to enable, no new scope, and no new host in the app's network allowlist. It reuses the extractor from #5.
+
+**Limits:**
+- At most 300 passages per file are embedded (about 300k characters).
+- At most 2,000 rows per tab.
+- If embedding fails, the app falls back to the first 4,000 characters.
+

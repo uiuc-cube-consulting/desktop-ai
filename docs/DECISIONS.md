@@ -29,6 +29,7 @@ Newest last. Each entry: what we decided, why, and what we considered instead. A
 
 **Decision:** The Supabase session and the Google refresh token are stored with the `keyring` crate (macOS Keychain, Windows Credential Manager). The Google access token is only held in memory.
 **Why:** localStorage in a webview is a plain file any local process can read.
+**Windows size limit (2026-10-15, [#37](https://github.com/uiuc-cube-consulting/desktop-ai/issues/37)):** Credential Manager stores at most 2,560 bytes per entry, and `keyring` writes UTF-16, so values over 1,280 characters are rejected. A Supabase session is around 2,000–4,000 characters. `secrets.rs` therefore splits long values into 1,000-character chunks (`key#1`, `key#2`, …), with a header in `key`. Short values (like the Google refresh token) are stored exactly as before, so existing macOS installs need no migration. A missing chunk reads as "signed out" rather than as a corrupt session. *Alternatives:* encrypt the session into the app data dir with a keychain-held key (more code, and another file to protect); compress the session (still could exceed the limit for users with large metadata).
 
 ## 2026-10-11: Sign-up allowlist in two layers
 

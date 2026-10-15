@@ -247,6 +247,7 @@ mod tests {
     /// Through real Tauri IPC (mock runtime): raw bytes in the body, the format in a header,
     /// exactly as `extractDocument()` in src/lib/native.ts sends them.
     #[test]
+    #[cfg(not(windows))] // see the dev-dependency note in Cargo.toml
     fn ipc_takes_raw_bytes_and_a_format_header() {
         let app = tauri::test::mock_builder()
             .invoke_handler(tauri::generate_handler![extract_document])
@@ -267,14 +268,8 @@ mod tests {
                     cmd: "extract_document".into(),
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
-                    // The app's own origin: tauri://localhost, or http://tauri.localhost on Windows.
-                    url: if cfg!(windows) {
-                        "http://tauri.localhost"
-                    } else {
-                        "tauri://localhost"
-                    }
-                    .parse()
-                    .unwrap(),
+                    // The app's own origin on macOS/Linux.
+                    url: "tauri://localhost".parse().unwrap(),
                     body: tauri::ipc::InvokeBody::Raw(fixture("sample.docx")),
                     headers,
                     invoke_key: tauri::test::INVOKE_KEY.to_string(),

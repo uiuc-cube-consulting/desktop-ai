@@ -44,7 +44,7 @@ export function useChat(opts: {
   onChatCreated: (chat: Chat) => void;
   onChatChanged: () => void;
 }) {
-  const { session, config } = useSession();
+  const { session, config, projects } = useSession();
   const [messages, setMessages] = useState<Message[]>([]);
   // ChatView is keyed per chat/draft, so this hook mounts fresh for each one.
   const [loading, setLoading] = useState(Boolean(opts.chat));
@@ -123,6 +123,7 @@ export function useChat(opts: {
             question,
             contexts: gathered.contexts,
             projectName: opts.project?.name ?? null,
+            projectNames: new Map(projects.map((p) => [p.id, p.name])),
           }),
           signal: ctrl.signal,
           onToken: (t) => {
@@ -158,7 +159,7 @@ export function useChat(opts: {
       setStreamText('');
       setStreamSources([]);
     },
-    [config, opts.chatModel, opts.project],
+    [config, opts.chatModel, opts.project, projects],
   );
 
   const run = useCallback(

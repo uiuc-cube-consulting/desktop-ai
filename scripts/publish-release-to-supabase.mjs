@@ -6,10 +6,14 @@
 // Usage: node scripts/publish-release-to-supabase.mjs <dir-with-release-assets>
 // Env:   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (GitHub secret; used only here, in CI)
 //
+// It also publishes the first-install files (macOS .dmg, Windows setup .exe) under stable
+// names in download/, which docs/INSTALL.md links to. See release-downloads.mjs.
+//
 // Order matters: bundles first, latest.json last, so no client ever sees a manifest that
 // points at a file that isn't uploaded yet.
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { pickDownloads } from './release-downloads.mjs';
 
 const dir = process.argv[2];
 const url = process.env.SUPABASE_URL?.replace(/\/$/, '');
@@ -34,7 +38,9 @@ async function upload(path, body, contentType) {
       apikey: key,
       'content-type': contentType,
       'x-upsert': 'true',
-      'cache-control': path === 'latest.json' ? 'max-age=60' : 'max-age=31536000',
+      // latest.json and download/* are replaced every release; versioned files never change.
+      'cache-control':
+        path === 'latest.json' || path.startsWith('download/') ? 'max-age=60' : 'max-age=31536000',
     },
     body,
   });
@@ -43,6 +49,16 @@ async function upload(path, body, contentType) {
 }
 
 const files = new Set(readdirSync(dir));
+
+// First-install downloads. Checked before uploading anything, so a release missing an
+// installer fails here instead of half-publishing.
+const downloads = pickDownloads([...files]);
+for (const { file, name } of downloads) {
+  const body = readFileSync(join(dir, file));
+  await upload(`v${version}/${file}`, body, 'application/octet-stream');
+  await upload(`download/${name}`, body, 'application/octet-stream');
+}
+
 for (const [platform, entry] of Object.entries(manifest.platforms ?? {})) {
   const file = decodeURIComponent(basename(new URL(entry.url).pathname));
   if (!files.has(file))
@@ -53,3 +69,4 @@ for (const [platform, entry] of Object.entries(manifest.platforms ?? {})) {
 }
 await upload('latest.json', JSON.stringify(manifest, null, 2), 'application/json');
 console.log(`Published v${version}. Updater endpoint: ${publicBase}/latest.json`);
+for (const { name } of downloads) console.log(`Download: ${publicBase}/download/${name}`);

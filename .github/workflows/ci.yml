@@ -51,6 +51,9 @@ jobs:
 
   windows:
     name: Windows (tests + installer build)
+    # PRs only: Windows minutes count double against the org's Actions quota, and main
+    # only ever receives PRs that already passed this job.
+    if: github.event_name == 'pull_request'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

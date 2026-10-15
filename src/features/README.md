@@ -29,7 +29,7 @@ How to pick one up: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 | 25 | [`25-code-signing`](25-code-signing/SPEC.md) | Sign and notarize macOS builds and sign Windows installers in the release workflow, so installs don't trigger "unidentified developer" / SmartScreen warnings | Unassigned | Issue [#15](https://github.com/uiuc-cube-consulting/desktop-ai/issues/15) |
 | 26 | [`26-model-picker`](26-model-picker/SPEC.md) | Let users switch between the configured models (e.g | Unassigned | Issue [#16](https://github.com/uiuc-cube-consulting/desktop-ai/issues/16) |
 | 27 | [`27-ui-polish`](27-ui-polish/SPEC.md) | Dark mode (follow the OS), keyboard shortcuts, and better empty and loading states | Unassigned | Issue [#17](https://github.com/uiuc-cube-consulting/desktop-ai/issues/17) |
-| 28 | [`28-onboarding-guide`](28-onboarding-guide/SPEC.md) | A short first-run walkthrough (after setup) explaining what's private, what's shared, and how to get good answers | Unassigned | Issue [#18](https://github.com/uiuc-cube-consulting/desktop-ai/issues/18) |
+| 28 | [`28-onboarding-guide`](28-onboarding-guide/) | A short first-run walkthrough (after setup) explaining what's private, what's shared, and how to get good answers | @recalculator | Built ([#18](https://github.com/uiuc-cube-consulting/desktop-ai/issues/18)) |
 
 ## Status values
 

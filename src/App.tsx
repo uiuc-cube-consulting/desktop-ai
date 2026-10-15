@@ -23,6 +23,8 @@ import { Sidebar, type Selection } from './features/01-chat/Sidebar';
 import { buildSidebar } from './features/01-chat/sidebarModel';
 import { FirstRun } from './features/06-setup-and-models/FirstRun';
 import { AdminPage, type AdminTab } from './features/11-admin-console/AdminPage';
+import { OnboardingTour } from './features/28-onboarding-guide/OnboardingTour';
+import { shouldShowTour, tourFlag } from './features/28-onboarding-guide/tourState';
 import { setupFlag } from './features/06-setup-and-models/modelManager';
 import { SettingsPage } from './features/06-setup-and-models/SettingsPage';
 import { useBackgroundModelSync } from './features/06-setup-and-models/useBackgroundModelSync';
@@ -92,6 +94,10 @@ function Main() {
   const [picker, setPicker] = useState(false);
   const [updateVersion, setUpdateVersion] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Main only renders once setup is done and the account has access.
+  const [tourOpen, setTourOpen] = useState(() =>
+    shouldShowTour({ done: tourFlag.get(), signedIn: Boolean(s.session), hasAccess: true }),
+  );
   const sync = useBackgroundModelSync(s.config, true);
   const health = useOllamaHealth(sync.chatModel, Boolean(sync.pulling));
   const userId = s.session?.user.id;
@@ -195,7 +201,7 @@ function Main() {
 
   let content: React.ReactNode;
   if (view.kind === 'settings') {
-    content = <SettingsPage chatModel={sync.chatModel} />;
+    content = <SettingsPage chatModel={sync.chatModel} onShowTour={() => setTourOpen(true)} />;
   } else if (view.kind === 'admin') {
     content = <AdminPage tab={view.tab} onTab={(tab) => setView({ kind: 'admin', tab })} />;
   } else if (view.kind === 'project') {
@@ -317,6 +323,13 @@ function Main() {
         )}
         <div className="min-h-0 flex-1">{content}</div>
       </main>
+      <OnboardingTour
+        open={tourOpen}
+        onDone={() => {
+          tourFlag.set(true);
+          setTourOpen(false);
+        }}
+      />
       {picker && (
         <NewChatPicker
           projects={fileable}

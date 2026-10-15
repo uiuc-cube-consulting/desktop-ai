@@ -5,6 +5,8 @@
 import type { RetrievedContext } from '@/lib/types';
 import { truncate } from '../02-rag/buildPrompt';
 import { DriveClient, buildSearchQuery, extractionFor, type DriveFile } from './driveClient';
+import type { Embedder } from '../02-rag/retrieve';
+import { relevantExcerpt } from './excerpt';
 import { parseQueries, rewriteMessages } from './queryRewrite';
 
 export interface TextCache {
@@ -17,6 +19,12 @@ export interface DriveSearchDeps {
   cache: TextCache;
   /** Calls the local model; used for query rewriting. */
   complete: (messages: ReturnType<typeof rewriteMessages>) => Promise<string>;
+  /**
+   * Local embeddings, to send the most relevant passages of long files instead of their
+   * first few thousand characters. Without it, long files are simply truncated.
+   */
+  embedder?: Embedder;
+  embedModel?: string;
 }
 
 /** PDFs/Office files above this are shown as a card but not downloaded. */
@@ -44,6 +52,25 @@ export async function folderTree(drive: DriveClient, rootId: string, signal?: Ab
 }
 export function clearFolderTreeCache() {
   treeCache.clear();
+}
+
+async function excerptOrTruncate(
+  deps: DriveSearchDeps,
+  text: string,
+  question: string,
+  maxChars: number,
+  key: string,
+): Promise<string> {
+  if (text.length <= maxChars || !deps.embedder || !deps.embedModel)
+    return truncate(text, maxChars);
+  try {
+    return await relevantExcerpt(
+      { embedder: deps.embedder, embedModel: deps.embedModel, cache: deps.cache },
+      { text, question, maxChars, cacheKey: key },
+    );
+  } catch {
+    return truncate(text, maxChars); // embedding failed: fall back to the start of the file
+  }
 }
 
 /** Card text for Drive files the assistant couldn't read. */
@@ -139,7 +166,7 @@ export async function searchDrive(
         await deps.cache.put(key, text).catch(() => undefined);
       }
       if (how.kind === 'document' && !text.trim()) return cardOnly(UNREADABLE.noText);
-      const clipped = truncate(text, maxChars);
+      const clipped = await excerptOrTruncate(deps, text, opts.question, maxChars, key);
       return {
         score: normScore,
         text: clipped,

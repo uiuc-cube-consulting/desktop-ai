@@ -169,3 +169,43 @@ describe('searchDrive with PDF / Word / PowerPoint extraction', () => {
     expect(cache.size).toBe(0); // not cached, so a fixed file is retried next time
   });
 });
+
+describe('searchDrive sends the relevant part of long files', () => {
+  beforeEach(() => clearFolderTreeCache());
+
+  it('uses local embeddings to pick passages instead of the first few thousand characters', async () => {
+    const long = [
+      ...Array.from({ length: 80 }, (_, i) => `Background paragraph ${i} about the weather.`),
+      'Decision: pricing goes up 5% in March.',
+      ...Array.from({ length: 80 }, (_, i) => `Appendix paragraph ${i} about the weather.`),
+    ].join('\n\n');
+    const fetchFn = fakeFetch({
+      '/export': () => new Response(long),
+      '/files?': (url) => {
+        const q = new URL(url).searchParams.get('q')!;
+        if (q.includes("mimeType = 'application/vnd.google-apps.folder'"))
+          return jsonResponse({ files: [] });
+        return jsonResponse({ files: [files.doc] });
+      },
+    });
+    const embed = async (_m: string, input: string[]) =>
+      input.map((t) => [t.toLowerCase().includes('pricing') ? 1 : 0, 0.01]);
+    const [doc] = await searchDrive(
+      {
+        drive: new DriveClient(async () => 'tok', fetchFn),
+        cache: { get: async () => null, put: async () => undefined },
+        complete: async () => '["pricing"]',
+        embedder: { embed },
+        embedModel: 'nomic-embed-text',
+      },
+      {
+        question: 'What happens to pricing?',
+        folderIds: ['root'],
+        maxFiles: 1,
+        maxCharsPerFile: 800,
+      },
+    );
+    expect(doc!.text).toContain('pricing goes up 5% in March');
+    expect(doc!.text.length).toBeLessThanOrEqual(800);
+  });
+});

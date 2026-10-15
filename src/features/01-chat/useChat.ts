@@ -1,8 +1,8 @@
 // One chat's live state: load messages, send (RAG + stream + save + index), stop, regenerate.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { driveTokens } from '@/lib/auth/google';
-import { appFetch } from '@/lib/http';
-import { textCache } from '@/lib/native';
+import { appFetch, isTauri } from '@/lib/http';
+import { extractDocument, textCache } from '@/lib/native';
 import { ollama, type ChatMessage } from '@/lib/ollama';
 import { useSession, type Project } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -28,7 +28,11 @@ export type Phase = 'idle' | 'searching' | 'answering';
 let driveDeps: DriveSearchDeps | null = null;
 function getDriveDeps(chatModel: string): DriveSearchDeps {
   driveDeps ??= {
-    drive: new DriveClient(() => driveTokens.getAccessToken(), appFetch()),
+    drive: new DriveClient(
+      () => driveTokens.getAccessToken(),
+      appFetch(),
+      isTauri() ? extractDocument : undefined,
+    ),
     cache: textCache,
     complete: (messages) => ollama().complete(chatModel, messages),
   };

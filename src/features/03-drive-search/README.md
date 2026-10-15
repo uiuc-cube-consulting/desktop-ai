@@ -1,6 +1,6 @@
 # 03 · Live Google Drive search
 
-Searches the project's Drive folder (and subfolders) at question time, as the signed-in user. The local model rewrites the question into 2–3 keyword queries. We run Drive `files.list` with `fullText contains`, take the top few files, and export Google Docs/Sheets/Slides to text. The text is cached on disk by `fileId:modifiedTime` and trimmed to fit the context window. PDF/DOCX/PPTX show up as "not yet supported" source cards.
+Searches the project's Drive folder (and subfolders) at question time, as the signed-in user. The local model rewrites the question into 2–3 keyword queries. We run Drive `files.list` with `fullText contains`, take the top few files, and export Google Docs/Sheets/Slides to text. The text is cached on disk by `fileId:modifiedTime` and trimmed to fit the context window. PDF, Word and PowerPoint files are downloaded and turned into text on the laptop by the Rust extractor ([15-drive-file-extraction](../15-drive-file-extraction/)). Anything else shows as a card to open in Drive.
 
 ```
 03-drive-search/

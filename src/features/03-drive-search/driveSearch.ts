@@ -19,6 +19,9 @@ export interface DriveSearchDeps {
   complete: (messages: ReturnType<typeof rewriteMessages>) => Promise<string>;
 }
 
+/** PDFs/Office files above this are shown as a card but not downloaded. */
+export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
+
 export const MAX_FOLDERS = 60; // cap the subfolder walk so huge trees don't stall a question
 const PARENTS_PER_QUERY = 20; // keep `q` well under Drive's length limit
 
@@ -42,6 +45,14 @@ export async function folderTree(drive: DriveClient, rootId: string, signal?: Ab
 export function clearFolderTreeCache() {
   treeCache.clear();
 }
+
+/** Card text for Drive files the assistant couldn't read. */
+export const UNREADABLE = {
+  type: 'Can’t read this file type. Open it in Drive instead.',
+  tooLarge: 'Too large to read here (over 20 MB). Open it in Drive instead.',
+  noText: 'No text found in this file (it may be a scan). Open it in Drive instead.',
+  broken: 'Couldn’t read this file. Open it in Drive instead.',
+};
 
 export function cacheKey(f: DriveFile): string {
   return `${f.id}:${f.modifiedTime}`;
@@ -104,23 +115,30 @@ export async function searchDrive(
       };
       // Normalised to 0..1 so it sorts alongside vector similarities.
       const normScore = 0.5 + 0.5 * (score / maxScore);
-      if (!extractionFor(file.mimeType)) {
-        return {
-          score: normScore,
-          text: '',
-          source: {
-            ...base,
-            snippet: 'This file type isn’t supported yet (PDF/DOCX/PPTX).',
-            unsupported: true,
-          },
-        };
+      // Shown as a card the user can open in Drive, but no text goes to the model.
+      const cardOnly = (snippet: string): RetrievedContext => ({
+        score: normScore,
+        text: '',
+        source: { ...base, snippet, unsupported: true },
+      });
+      const how = extractionFor(file.mimeType);
+      if (!how) return cardOnly(UNREADABLE.type);
+      if (how.kind === 'document' && Number(file.size ?? 0) > MAX_DOCUMENT_BYTES) {
+        return cardOnly(UNREADABLE.tooLarge);
       }
       const key = cacheKey(file);
       let text = await deps.cache.get(key).catch(() => null);
       if (text == null) {
-        text = (await deps.drive.extractText(file, opts.signal)) ?? '';
+        try {
+          text = await deps.drive.extractText(file, opts.signal);
+        } catch (e) {
+          if (how.kind !== 'document' || opts.signal?.aborted) throw e;
+          return cardOnly(UNREADABLE.broken); // one odd file shouldn't fail the whole answer
+        }
+        if (text == null) return cardOnly(UNREADABLE.type);
         await deps.cache.put(key, text).catch(() => undefined);
       }
+      if (how.kind === 'document' && !text.trim()) return cardOnly(UNREADABLE.noText);
       const clipped = truncate(text, maxChars);
       return {
         score: normScore,

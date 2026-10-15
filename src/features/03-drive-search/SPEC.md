@@ -19,6 +19,6 @@ Find the 2–3 most relevant files in the project's folder at question time, rea
 Live read, never stored in Supabase. See DECISIONS and PRIVACY.
 
 ## What's left
-- PDF / DOCX / PPTX extraction: [#5](https://github.com/uiuc-cube-consulting/desktop-ai/issues/5).
+- PDF / DOCX / PPTX extraction: built in [#5](https://github.com/uiuc-cube-consulting/desktop-ai/issues/5) (`15-drive-file-extraction`).
 - All Sheet tabs + most-relevant excerpt instead of the first N characters: [#25](https://github.com/uiuc-cube-consulting/desktop-ai/issues/25).
 - Cache size limit / eviction.

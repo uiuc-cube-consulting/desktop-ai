@@ -89,7 +89,7 @@ export function SourceCard({
       </div>
       {unsupported ? (
         <div className="text-xs text-warning">
-          Can’t read this file type yet. Open it in Drive instead.
+          {source.snippet || 'Can’t read this file type. Open it in Drive instead.'}
         </div>
       ) : (
         <div className="line-clamp-2 text-xs leading-snug text-muted">{source.snippet}</div>

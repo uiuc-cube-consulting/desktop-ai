@@ -22,6 +22,18 @@ export const secrets = {
   },
 };
 
+/**
+ * Text from a PDF / Word / PowerPoint file, extracted on the laptop (src-tauri/src/extract.rs).
+ * Returns '' when the file has no text (e.g. a scanned PDF). Tauri-only.
+ */
+export async function extractDocument(
+  bytes: Uint8Array,
+  format: 'pdf' | 'docx' | 'pptx',
+): Promise<string> {
+  if (!isTauri()) throw new Error('Reading PDF/Word/PowerPoint needs the desktop app.');
+  return invoke<string>('extract_document', bytes, { headers: { format } });
+}
+
 export interface SystemInfo {
   os: string;
   arch: string;

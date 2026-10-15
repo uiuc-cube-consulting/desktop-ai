@@ -1,16 +1,30 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { LogIn, ShieldCheck } from 'lucide-react';
 import { ErrorState } from '@/components/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { driveTokens, googleClient, signInWithGoogleInteractive } from '@/lib/auth/google';
+import { toast } from '@/components/ui/sonner';
+import {
+  driveTokens,
+  googleClient,
+  grantsDrive,
+  SignInCancelledError,
+  signInWithGoogleInteractive,
+} from '@/lib/auth/google';
 import { isTauri } from '@/lib/http';
 import { oauthLoopback } from '@/lib/native';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 
-/** Google sign-in (desktop PKCE + loopback) -> Supabase signInWithIdToken. */
-export async function signInWithGoogle(): Promise<void> {
+/** Shown when someone signs in but unticks Drive on Google's consent screen. */
+export const DRIVE_NOT_GRANTED =
+  'Signed in, but Google Drive access wasn’t allowed, so answers can’t use your project’s Drive files. To fix it, use Settings → Reconnect Google and tick “See and download all your Google Drive files”.';
+
+/**
+ * Google sign-in (desktop PKCE + loopback) -> Supabase signInWithIdToken.
+ * Resolves with whether Drive was granted; Google lets people untick it.
+ */
+export async function signInWithGoogle(signal?: AbortSignal): Promise<{ driveGranted: boolean }> {
   if (!googleClient.clientId) throw new Error('VITE_GOOGLE_CLIENT_ID is not set. See SETUP.md.');
   if (!isTauri())
     throw new Error('Google sign-in only works inside the desktop app (npm run tauri dev).');
@@ -18,7 +32,9 @@ export async function signInWithGoogle(): Promise<void> {
     client: googleClient,
     loopback: oauthLoopback,
     openUrl: (u) => openUrl(u),
+    signal,
   });
+  if (signal?.aborted) throw new SignInCancelledError();
   const { error } = await supabase.auth.signInWithIdToken({
     provider: 'google',
     token: tokens.idToken!,
@@ -32,11 +48,16 @@ export async function signInWithGoogle(): Promise<void> {
         : error.message,
     );
   }
-  await driveTokens.save(tokens);
+  // A token without Drive scope can't search Drive; keep any earlier working token instead.
+  const driveGranted = grantsDrive(tokens);
+  if (driveGranted) await driveTokens.save(tokens);
+  return { driveGranted };
 }
 
 export function SignIn() {
   const [busy, setBusy] = useState(false);
+  const [waitingForGoogle, setWaitingForGoogle] = useState(false);
+  const abort = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState('c1.acme@cube.test');
   const [password, setPassword] = useState('password123');
@@ -48,11 +69,21 @@ export function SignIn() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      if (!(e instanceof SignInCancelledError))
+        setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
+      setWaitingForGoogle(false);
     }
   };
+
+  const google = () =>
+    run(async () => {
+      abort.current = new AbortController();
+      setWaitingForGoogle(true);
+      const { driveGranted } = await signInWithGoogle(abort.current.signal);
+      if (!driveGranted) toast.warning(DRIVE_NOT_GRANTED, { duration: 20_000 });
+    });
 
   return (
     <div className="space-y-3">
@@ -62,15 +93,25 @@ export function SignIn() {
           description="Copy .env.example to .env and fill it in (see SETUP.md)."
         />
       )}
-      <Button
-        variant="primary"
-        size="lg"
-        className="w-full"
-        disabled={busy}
-        onClick={() => run(signInWithGoogle)}
-      >
-        <LogIn /> {busy ? 'Waiting for Google in your browser…' : 'Sign in with Google'}
+      <Button variant="primary" size="lg" className="w-full" disabled={busy} onClick={google}>
+        <LogIn /> {waitingForGoogle ? 'Waiting for Google in your browser…' : 'Sign in with Google'}
       </Button>
+      {waitingForGoogle && (
+        <div className="space-y-2 rounded-lg border border-border bg-subtle p-3 text-xs leading-relaxed text-muted">
+          <p>
+            Finish signing in in the browser window that opened, then come back here. Google may say
+            the app isn’t verified: CUBE’s app is internal, so choose{' '}
+            <strong className="text-fg">Continue</strong>.
+          </p>
+          <p>
+            Google says <strong className="text-fg">“Access blocked”</strong>? Your Google account
+            isn’t on CUBE’s tester list yet. Ask an exec to add it, then try again.
+          </p>
+          <Button size="sm" variant="ghost" onClick={() => abort.current?.abort()}>
+            Cancel
+          </Button>
+        </div>
+      )}
       <p className="flex gap-2 text-xs leading-relaxed text-muted">
         <ShieldCheck className="mt-px size-3.5 shrink-0 text-success" aria-hidden />
         <span>

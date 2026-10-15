@@ -46,6 +46,8 @@ jobs:
       - name: Stub frontend dist (tauri::generate_context! needs it to exist)
         run: mkdir -p dist && echo '<html></html>' > dist/index.html
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+      - name: Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
 
   db:
     name: Database (migrations + RLS tests)

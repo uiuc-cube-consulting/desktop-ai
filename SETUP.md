@@ -31,7 +31,7 @@ Everything above works on Windows; these are the Windows-specific steps, in orde
 Notes:
 - On the first sign-in, Windows Defender Firewall may ask about the app listening on `127.0.0.1`. That's the Google sign-in redirect (loopback only, ports 53682–53685): **Allow** is safe, and it also works if you cancel.
 - Tokens are stored in **Credential Manager** (Control Panel → Credential Manager → Windows Credentials), under `org.cubeconsulting.desktop-ai`. Long values like the Supabase session are split into several entries (`…#1`, `…#2`); that's expected ([DECISIONS](docs/DECISIONS.md)).
-- CI builds an unsigned Windows installer on every PR (the "Windows" job → **Artifacts → windows-installer**). It's handy for testing on a Windows laptop without a dev setup.
+- The **Windows** workflow builds an unsigned installer for PRs that touch native code, scripts or dependencies (or run it by hand: Actions → Windows → Run workflow). Get it from the run's **Artifacts → windows-installer**. It's handy for testing on a Windows laptop without a dev setup.
 
 ### 2. Install and start the local database
 

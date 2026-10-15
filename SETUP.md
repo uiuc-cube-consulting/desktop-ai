@@ -105,14 +105,23 @@ After changing a migration: `supabase db reset` (re-applies everything + seed), 
 1. Go to https://console.cloud.google.com and create a project, e.g. "CUBE Desktop AI".
 2. **APIs & Services → Library**: enable the **Google Drive API**.
 3. **OAuth consent screen**:
-   - User type: **Internal** if every member signs in with the same Google Workspace domain that you administer. Otherwise **External**.
+   - User type / Audience: **External**, publishing status **Testing**. This is the v1.0 decision ([#19](https://github.com/uiuc-cube-consulting/desktop-ai/issues/19), [DECISIONS](docs/DECISIONS.md)).
    - Scopes: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`, `.../auth/drive.readonly`.
-   - If External and in **Testing**: add every member as a test user. **There's a 100 test-user cap, and refresh tokens expire every 7 days**, so people will be asked to reconnect Google weekly. The app handles this ("Reconnect Google").
-   - `drive.readonly` is a Google **restricted** scope. Publishing an External app to Production requires Google's verification, and may require a paid security assessment. This is an open decision: [#19](https://github.com/uiuc-cube-consulting/desktop-ai/issues/19).
+   - Testing mode allows **100 test users**, and refresh tokens expire **every 7 days**, so people reconnect Google weekly. The app handles this ("Reconnect Google").
+   - `drive.readonly` is a Google **restricted** scope. Publishing to Production would need Google's verification and possibly a paid security assessment. That's out of scope for v1.0.
+
+   **Adding and removing members (Testing mode).** Each member must be on **both** lists, using the same Google account:
+   1. **Google:** Google Auth Platform → **Audience → Test users → Add users**. Paste their Google account email (one per line). It takes effect within a few minutes.
+   2. **CUBE allowlist:** in the app's Admin console, or with the SQL below until it exists.
+
+   If someone isn't a Google test user, Google shows "Access blocked: CUBE Desktop AI has not completed the Google verification process", and the app tells them to ask an exec.
+
+   To offboard someone, remove them from the Google test users **and** deactivate them in the app.
 4. **Credentials → Create credentials → OAuth client ID → Application type: Desktop app.**
    - No redirect URIs to configure: desktop clients accept any `http://127.0.0.1:<port>` loopback redirect. The app listens on ports 53682–53685.
    - Copy the **client ID** and **client secret** into `VITE_GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_SECRET` and into the GitHub secrets `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Google documents that a desktop client's secret isn't confidential. PKCE protects the flow ([DECISIONS](docs/DECISIONS.md)).
-5. **Supabase → Authentication → Providers → Google**: enable it. In **Client IDs** (also called "Authorized Client IDs"), add the desktop client ID. Paste the client secret too. The app signs in with `signInWithIdToken`, so Supabase never redirects. Leave "Skip nonce check" off: the app sends a nonce.
+5. **Supabase → Authentication → Sign In / Providers → Email: turn it off.** Google is the only way to sign in. Otherwise an email/password sign-up for an allowlisted address (even one with `grant_exec`) would work for someone who doesn't own that inbox, unless email confirmation is on. The dev email login is local-only.
+6. **Supabase → Authentication → Providers → Google**: enable it. In **Client IDs** (also called "Authorized Client IDs"), add the desktop client ID. Paste the client secret too. The app signs in with `signInWithIdToken`, so Supabase never redirects. Leave "Skip nonce check" off: the app sends a nonce.
 
 ### 3. First exec and org data
 

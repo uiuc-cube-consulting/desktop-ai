@@ -16,7 +16,7 @@ import { textCache } from '@/lib/native';
 import { useSession } from '@/lib/session';
 import { APP_VERSION } from '@/lib/version';
 import { clearFolderTreeCache } from '../03-drive-search/driveSearch';
-import { signInWithGoogle } from './SignIn';
+import { DRIVE_NOT_GRANTED, signInWithGoogle } from './SignIn';
 import { checkForUpdate, type UpdateInfo } from './updater';
 import { useOllamaStatus } from './useOllamaStatus';
 
@@ -179,7 +179,11 @@ export function SettingsPage({ chatModel }: { chatModel: string }) {
               <Button
                 onClick={() =>
                   void signInWithGoogle()
-                    .then(() => {
+                    .then(({ driveGranted }) => {
+                      if (!driveGranted) {
+                        toast.warning(DRIVE_NOT_GRANTED, { duration: 20_000 });
+                        return;
+                      }
                       setDriveConnected(true);
                       toast.success('Google Drive reconnected');
                     })

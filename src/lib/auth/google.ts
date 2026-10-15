@@ -15,16 +15,20 @@ import { appFetch, type Fetch } from '../http';
 import { secrets } from '../native';
 import { codeChallenge, hashNonce, randomString } from './pkce';
 
-export const GOOGLE_SCOPES = [
-  'openid',
-  'email',
-  'profile',
-  'https://www.googleapis.com/auth/drive.readonly',
-];
+export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
+
+export const GOOGLE_SCOPES = ['openid', 'email', 'profile', DRIVE_SCOPE];
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const REFRESH_KEY = 'google:refresh_token';
+
+/** The user closed or cancelled sign-in from the app while the browser was open. */
+export class SignInCancelledError extends Error {
+  constructor() {
+    super('Sign-in was cancelled.');
+  }
+}
 
 /** Drive access was revoked or the refresh token expired. The UI should offer "Reconnect Google". */
 export class GoogleAuthExpiredError extends Error {
@@ -43,6 +47,16 @@ export interface GoogleTokens {
   expiresAt: number; // epoch ms
   refreshToken?: string;
   idToken?: string;
+  /** Scopes the user actually granted. Google's consent screen lets people untick Drive. */
+  scopes?: string[];
+}
+
+/**
+ * Whether these tokens can read Drive. Unknown scopes (older responses) count as granted;
+ * the Drive client still turns a missing-scope 403 into "Reconnect Google".
+ */
+export function grantsDrive(tokens: Pick<GoogleTokens, 'scopes'>): boolean {
+  return !tokens.scopes || tokens.scopes.includes(DRIVE_SCOPE);
 }
 
 export function buildAuthUrl(opts: {
@@ -100,6 +114,7 @@ function toTokens(t: TokenResponse, now: number): GoogleTokens {
     expiresAt: now + (t.expires_in - 60) * 1000,
     refreshToken: t.refresh_token,
     idToken: t.id_token,
+    scopes: t.scope?.split(' ').filter(Boolean),
   };
 }
 
@@ -217,6 +232,8 @@ export async function signInWithGoogleInteractive(deps: {
   openUrl: (url: string) => Promise<void>;
   fetchFn?: Fetch;
   loginHint?: string;
+  /** Aborting stops waiting for the browser; a late redirect is then ignored. */
+  signal?: AbortSignal;
 }): Promise<InteractiveSignInResult> {
   const verifier = randomString(48);
   const state = randomString(16);
@@ -225,19 +242,22 @@ export async function signInWithGoogleInteractive(deps: {
   const hashedNonce = await hashNonce(rawNonce);
   let redirectUri = '';
 
-  const callback = await deps.loopback(async (port) => {
-    redirectUri = `http://127.0.0.1:${port}/callback`;
-    await deps.openUrl(
-      buildAuthUrl({
-        client: deps.client,
-        redirectUri,
-        challenge,
-        state,
-        hashedNonce,
-        loginHint: deps.loginHint,
-      }),
-    );
-  });
+  const callback = await untilAborted(
+    deps.signal,
+    deps.loopback(async (port) => {
+      redirectUri = `http://127.0.0.1:${port}/callback`;
+      await deps.openUrl(
+        buildAuthUrl({
+          client: deps.client,
+          redirectUri,
+          challenge,
+          state,
+          hashedNonce,
+          loginHint: deps.loginHint,
+        }),
+      );
+    }),
+  );
   const code = parseCallback(callback, state);
   const tokens = await exchangeCode({
     client: deps.client,
@@ -248,6 +268,16 @@ export async function signInWithGoogleInteractive(deps: {
   });
   if (!tokens.idToken) throw new Error('Google did not return an ID token.');
   return { tokens, rawNonce };
+}
+
+function untilAborted<T>(signal: AbortSignal | undefined, p: Promise<T>): Promise<T> {
+  if (!signal) return p;
+  if (signal.aborted) return Promise.reject(new SignInCancelledError());
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new SignInCancelledError());
+    signal.addEventListener('abort', onAbort, { once: true });
+    p.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
 }
 
 export const googleClient: GoogleClient = {

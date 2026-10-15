@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { fakeFetch, jsonResponse } from '@/test/fakes';
-import { buildAuthUrl, DriveTokenManager, GoogleAuthExpiredError, parseCallback } from './google';
+import {
+  buildAuthUrl,
+  DRIVE_SCOPE,
+  DriveTokenManager,
+  exchangeCode,
+  GoogleAuthExpiredError,
+  grantsDrive,
+  parseCallback,
+  SignInCancelledError,
+  signInWithGoogleInteractive,
+} from './google';
 import { codeChallenge } from './pkce';
 
 const client = { clientId: 'cid', clientSecret: 'not-really-secret' };
@@ -83,6 +93,58 @@ describe('DriveTokenManager', () => {
     await expect(
       new DriveTokenManager(client, f, memStore()).getAccessToken(),
     ).rejects.toBeInstanceOf(GoogleAuthExpiredError);
+    expect(f.calls).toHaveLength(0);
+  });
+});
+
+describe('granted scopes', () => {
+  const exchange = (scope?: string) =>
+    exchangeCode({
+      client,
+      code: 'c',
+      verifier: 'v',
+      redirectUri: 'http://127.0.0.1:53682/callback',
+      fetchFn: fakeFetch({
+        token: () => jsonResponse({ access_token: 'a', expires_in: 3600, id_token: 'i', scope }),
+      }),
+    });
+
+  it('keeps the scopes Google says were granted', async () => {
+    const t = await exchange(`openid ${DRIVE_SCOPE} email`);
+    expect(t.scopes).toEqual(['openid', DRIVE_SCOPE, 'email']);
+    expect(grantsDrive(t)).toBe(true);
+  });
+
+  it('notices when the user unticked Drive on the consent screen', async () => {
+    const t = await exchange('openid https://www.googleapis.com/auth/userinfo.email');
+    expect(grantsDrive(t)).toBe(false);
+  });
+
+  it('treats an unknown scope list as granted (the Drive client still catches a 403)', async () => {
+    expect(grantsDrive(await exchange(undefined))).toBe(true);
+  });
+});
+
+describe('signInWithGoogleInteractive', () => {
+  it('stops waiting for the browser when cancelled, without exchanging a code', async () => {
+    const f = fakeFetch({});
+    const ctrl = new AbortController();
+    const opened: string[] = [];
+    const pending = signInWithGoogleInteractive({
+      client,
+      // The browser never comes back (e.g. Google showed "Access blocked").
+      loopback: async (onPort) => {
+        await onPort(53682);
+        return new Promise<URL>(() => {});
+      },
+      openUrl: async (u) => void opened.push(u),
+      fetchFn: f,
+      signal: ctrl.signal,
+    });
+    await Promise.resolve();
+    ctrl.abort();
+    await expect(pending).rejects.toBeInstanceOf(SignInCancelledError);
+    expect(opened).toHaveLength(1);
     expect(f.calls).toHaveLength(0);
   });
 });

@@ -18,7 +18,7 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts && prettier --write src/lib/database.types.ts",
     "check:secrets": "node scripts/check-secrets.mjs",
-    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
+    "prepare": "node scripts/install-hooks.mjs",
     "check:all": "npm run typecheck && npm run lint && npm test && npm run check:secrets",
     "check:ui": "node scripts/check-ui-tokens.mjs"
   },

@@ -1,0 +1,9 @@
+# Keep LF line endings in the repo and in every checkout, including Windows (where git
+# defaults to CRLF). Prettier, shell hooks and the release scripts all expect LF.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.icns binary
+*.woff binary
+*.woff2 binary

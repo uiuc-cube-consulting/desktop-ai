@@ -10,10 +10,28 @@ This guide takes you from a fresh clone to a running app. Part A is for every de
 |---|---|---|
 | Node 22+ | https://nodejs.org or `brew install node` | `node -v` |
 | Rust | https://rustup.rs (`curl https://sh.rustup.rs -sSf \| sh`) | `cargo --version` |
-| Tauri system deps | macOS: `xcode-select --install`. Windows: [WebView2 + MSVC build tools](https://v2.tauri.app/start/prerequisites/) | |
+| Tauri system deps | macOS: `xcode-select --install`. Windows: see [Windows](#windows-1011) below | |
 | Docker Desktop | https://www.docker.com/products/docker-desktop | `docker info` |
 | Supabase CLI | `brew install supabase/tap/supabase` (Windows: `scoop install supabase`) | `supabase --version` |
 | Ollama | https://ollama.com/download | `curl localhost:11434/api/version` |
+
+#### Windows 10/11
+
+Everything above works on Windows; these are the Windows-specific steps, in order. Use **PowerShell** (not WSL) for the repo itself: the app is a native Windows build.
+
+1. **Visual Studio C++ Build Tools.** Download "Build Tools for Visual Studio" from https://visualstudio.microsoft.com/visual-cpp-build-tools/. In the installer, tick **Desktop development with C++** (it includes the MSVC compiler and the Windows SDK). Rust can't link without it.
+2. **Rust (MSVC toolchain).** Run `rustup-init.exe` from https://rustup.rs and accept the default host (`x86_64-pc-windows-msvc`). Check with `rustup show`: the active toolchain should end in `-msvc`, not `-gnu`.
+3. **WebView2.** It's preinstalled on Windows 11 and on updated Windows 10. If `npm run tauri dev` says it's missing, install the "Evergreen Bootstrapper" from https://developer.microsoft.com/microsoft-edge/webview2/.
+4. **Node 22+.** Use the installer from https://nodejs.org, or `winget install OpenJS.NodeJS.LTS`.
+5. **Docker Desktop with WSL2.** `wsl --install` (in an admin PowerShell, then reboot), then install Docker Desktop and keep "Use the WSL 2 based engine" on. `docker info` should work in PowerShell. Supabase's local stack runs in Docker.
+6. **Supabase CLI.** Install Scoop (https://scoop.sh), then `scoop bucket add supabase https://github.com/supabase/scoop-bucket.git` and `scoop install supabase`.
+7. **Ollama for Windows.** Install from https://ollama.com/download/windows. It runs in the system tray; check `curl http://localhost:11434/api/version` in PowerShell.
+8. **Git line endings.** The repo's `.gitattributes` keeps LF everywhere, so Prettier passes. If you cloned before it existed, run `git rm --cached -r . && git reset --hard` once (this discards local changes).
+
+Notes:
+- On the first sign-in, Windows Defender Firewall may ask about the app listening on `127.0.0.1`. That's the Google sign-in redirect (loopback only, ports 53682–53685): **Allow** is safe, and it also works if you cancel.
+- Tokens are stored in **Credential Manager** (Control Panel → Credential Manager → Windows Credentials), under `org.cubeconsulting.desktop-ai`. Long values like the Supabase session are split into several entries (`…#1`, `…#2`); that's expected ([DECISIONS](docs/DECISIONS.md)).
+- The **Windows** workflow builds an unsigned installer for PRs that touch native code, scripts or dependencies (or run it by hand: Actions → Windows → Run workflow). Get it from the run's **Artifacts → windows-installer**. It's handy for testing on a Windows laptop without a dev setup.
 
 ### 2. Install and start the local database
 

@@ -73,4 +73,6 @@ These are the remaining launch tasks as standalone pieces. Most need no code.
 | **Content** | #73 write 5–10 prompt templates (PMs) · #74 add them to the app (engineer) · #75 load the real Fall 2026 projects and teams in Admin |
 | **Ops** | #76 recruit pilot testers · #77 member roster · #78 Google test users · #79 CODEOWNERS · #80 watch Actions/Supabase usage · #81 release v1.0.0 · #82 branch protection plan (v1.1) |
 
+Everything open is on the [Desktop AI project board](https://github.com/orgs/uiuc-cube-consulting/projects/1).
+
 Testers use the new **Test report** issue template (`.github/ISSUE_TEMPLATE/test_report.yml`).

@@ -6,12 +6,13 @@ Thanks for helping build CUBE Desktop AI. This page covers how work gets picked 
 
 **You don't need to code to help.** Testing (`type: testing`) and docs (`type: docs`) issues are written as step-by-step checklists. Look for **`no code needed`**.
 
-1. **Look at the board:** [Desktop AI project board](BOARD_URL). Take anything in **To do**, starting with the **v1.0 Launch** milestone. New to the codebase? Filter by `good first issue`.
+1. **Look at the board:** [Desktop AI project board](https://github.com/orgs/uiuc-cube-consulting/projects/1). Start with the **v1.0 Launch** view and take any card in **To do**. New to the codebase? Filter by `good first issue`.
 2. **Comment "I'll take this"** on the issue. A maintainer assigns you, or assign yourself if you can. One person per issue. If someone's already assigned, pick another (or ask them if they want help).
-3. **Do the work:**
-   - *Code or docs:* open a pull request whose description says **`Closes #N`** (N = the issue number). It moves to **In review**, and to **Done** when merged.
-   - *Testing:* tick the boxes in the issue, leave a comment with what you found, and file a **Test report** (New issue → Test report) for each problem.
-4. **Questions?** Ask in the issue itself, so the answer helps the next person. For anything urgent before launch, ping the maintainer (@recalculator) in CUBE's tech Slack channel.
+3. **Drag your card to In progress** when you start. Nothing moves it for you.
+4. **Do the work:**
+   - *Code or docs:* open a pull request whose description says **`Closes #N`** (N = the issue number), and move the card to **In review**. Merging closes the issue and the card moves to **Done** on its own.
+   - *Testing:* tick the boxes in the issue, leave a comment with what you found, and file a **Test report** (New issue → Test report) for each problem. Then move the card to **In review** so a maintainer can check the results and close it.
+5. **Questions?** Ask in the issue itself, so the answer helps the next person. For anything urgent before launch, ping the maintainer (@recalculator) in CUBE's tech Slack channel.
 
 Never paste client material, real client names, or screenshots of client documents into issues or PRs.
 

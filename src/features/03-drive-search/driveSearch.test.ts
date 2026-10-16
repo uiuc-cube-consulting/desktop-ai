@@ -1,7 +1,13 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { fakeFetch, jsonResponse } from '@/test/fakes';
-import { DriveClient, buildSearchQuery, escapeQ, GOOGLE_DOC } from './driveClient';
-import { clearFolderTreeCache, searchDrive } from './driveSearch';
+import {
+  DriveClient,
+  buildSearchQuery,
+  escapeQ,
+  GOOGLE_DOC,
+  type DocumentExtractor,
+} from './driveClient';
+import { clearFolderTreeCache, MAX_DOCUMENT_BYTES, searchDrive, UNREADABLE } from './driveSearch';
 
 const files = {
   doc: {
@@ -90,5 +96,76 @@ describe('searchDrive', () => {
     const { deps, fetchFn } = setup();
     expect(await searchDrive(deps, { question: 'x', folderIds: [], maxFiles: 3 })).toEqual([]);
     expect(fetchFn.calls).toHaveLength(0);
+  });
+});
+
+describe('searchDrive with PDF / Word / PowerPoint extraction', () => {
+  beforeEach(() => clearFolderTreeCache());
+
+  function setupDocs(pdf: Record<string, unknown>, extractor: DocumentExtractor) {
+    const fetchFn = fakeFetch({
+      'alt=media': () => new Response(new Uint8Array([37, 80, 68, 70])),
+      '/files?': (url) => {
+        const q = new URL(url).searchParams.get('q')!;
+        if (q.includes("mimeType = 'application/vnd.google-apps.folder'"))
+          return jsonResponse({ files: [] });
+        return jsonResponse({ files: [{ ...files.pdf, ...pdf }] });
+      },
+    });
+    const cache = new Map<string, string>();
+    const deps = {
+      drive: new DriveClient(async () => 'tok', fetchFn, extractor),
+      cache: {
+        get: async (k: string) => cache.get(k) ?? null,
+        put: async (k: string, v: string) => void cache.set(k, v),
+      },
+      complete: async () => '["pricing"]',
+    };
+    const run = () => searchDrive(deps, { question: 'pricing?', folderIds: ['root'], maxFiles: 3 });
+    return { run, fetchFn, cache };
+  }
+
+  it('downloads the PDF with the user token and extracts it on the laptop', async () => {
+    const seen: { bytes: number[]; format: string }[] = [];
+    const { run, fetchFn, cache } = setupDocs({ size: '2048' }, async (bytes, format) => {
+      seen.push({ bytes: [...bytes], format });
+      return 'Deck says: raise prices 5%.';
+    });
+    const [pdf] = await run();
+    expect(seen).toEqual([{ bytes: [37, 80, 68, 70], format: 'pdf' }]);
+    expect(pdf!.text).toBe('Deck says: raise prices 5%.');
+    expect(pdf!.source.kind === 'drive' && pdf!.source.unsupported).toBeFalsy();
+    const download = fetchFn.calls.find((c) => c.url.includes('alt=media'))!;
+    expect((download.init?.headers as Record<string, string>).authorization).toBe('Bearer tok');
+    expect(cache.get('p1:2026-10-01T00:00:00Z')).toBe('Deck says: raise prices 5%.');
+  });
+
+  it('skips files over the size limit without downloading them', async () => {
+    let called = false;
+    const { run, fetchFn } = setupDocs({ size: String(MAX_DOCUMENT_BYTES + 1) }, async () => {
+      called = true;
+      return 'x';
+    });
+    const [pdf] = await run();
+    expect(pdf!.source.snippet).toBe(UNREADABLE.tooLarge);
+    expect(called).toBe(false);
+    expect(fetchFn.calls.some((c) => c.url.includes('alt=media'))).toBe(false);
+  });
+
+  it('says so when a PDF has no text (a scan)', async () => {
+    const { run } = setupDocs({ size: '100' }, async () => '  \n ');
+    const [pdf] = await run();
+    expect(pdf!.text).toBe('');
+    expect(pdf!.source.kind === 'drive' && pdf!.source.unsupported).toBe(true);
+    expect(pdf!.source.snippet).toBe(UNREADABLE.noText);
+  });
+
+  it('a file that fails to extract becomes a card instead of failing the answer', async () => {
+    const { run, cache } = setupDocs({ size: '100' }, async () => {
+      throw new Error("Couldn't read this PDF");
+    });
+    const [pdf] = await run();
+    expect(pdf!.source.snippet).toBe(UNREADABLE.broken);
+    expect(cache.size).toBe(0); // not cached, so a fixed file is retried next time
   });
 });

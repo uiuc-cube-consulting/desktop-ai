@@ -25,6 +25,15 @@ keyring = { version = "3", features = ["apple-native", "windows-native", "linux-
 sysinfo = { version = "0.33", default-features = false, features = ["system"] }
 sha2 = "0.10"
 url = "2"
+pdf-extract = "0.12.1"
+zip = { version = "4.2.0", default-features = false, features = ["deflate"] }
+quick-xml = "0.39.4"
+
+# MockRuntime + get_ipc_response, to test commands through real IPC (extract.rs).
+# Not on Windows: with the `test` feature the unit-test binary fails to start there
+# (STATUS_ENTRYPOINT_NOT_FOUND; test binaries don't get the app's Common Controls manifest).
+[target.'cfg(not(windows))'.dev-dependencies]
+tauri = { version = "2", features = ["test"] }
 
 [profile.release]
 codegen-units = 1

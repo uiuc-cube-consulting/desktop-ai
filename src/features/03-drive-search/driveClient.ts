@@ -11,21 +11,38 @@ export interface DriveFile {
   mimeType: string;
   modifiedTime: string;
   webViewLink?: string;
+  /** Bytes, as a decimal string. Missing for Google Docs/Sheets/Slides. */
+  size?: string;
 }
 
 export const GOOGLE_DOC = 'application/vnd.google-apps.document';
 export const GOOGLE_SHEET = 'application/vnd.google-apps.spreadsheet';
 export const GOOGLE_SLIDES = 'application/vnd.google-apps.presentation';
 export const FOLDER = 'application/vnd.google-apps.folder';
+export const PDF = 'application/pdf';
+export const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
-/** How we can get text out of a file, or null if we can't yet (PDF/DOCX/PPTX: see issue). */
+export type DocumentFormat = 'pdf' | 'docx' | 'pptx';
+
+/** Turns a downloaded PDF/DOCX/PPTX into text on the laptop (Rust: extract.rs). */
+export type DocumentExtractor = (bytes: Uint8Array, format: DocumentFormat) => Promise<string>;
+
+/** How we can get text out of a file, or null if we can't. */
 export function extractionFor(
   mimeType: string,
-): { kind: 'export'; mime: string } | { kind: 'download' } | null {
+):
+  | { kind: 'export'; mime: string }
+  | { kind: 'download' }
+  | { kind: 'document'; format: DocumentFormat }
+  | null {
   if (mimeType === GOOGLE_DOC) return { kind: 'export', mime: 'text/plain' };
   if (mimeType === GOOGLE_SLIDES) return { kind: 'export', mime: 'text/plain' };
   if (mimeType === GOOGLE_SHEET) return { kind: 'export', mime: 'text/csv' }; // first sheet only
   if (mimeType.startsWith('text/') || mimeType === 'application/json') return { kind: 'download' };
+  if (mimeType === PDF) return { kind: 'document', format: 'pdf' };
+  if (mimeType === DOCX) return { kind: 'document', format: 'docx' };
+  if (mimeType === PPTX) return { kind: 'document', format: 'pptx' };
   return null;
 }
 
@@ -43,6 +60,7 @@ export class DriveClient {
   constructor(
     private readonly getToken: () => Promise<string>,
     private readonly fetchFn: Fetch,
+    private readonly extractDocument?: DocumentExtractor,
   ) {}
 
   private async get(path: string, params: Record<string, string>, signal?: AbortSignal) {
@@ -100,7 +118,7 @@ export class DriveClient {
         ...DriveClient.common,
         q,
         pageSize: String(pageSize),
-        fields: 'files(id, name, mimeType, modifiedTime, webViewLink)',
+        fields: 'files(id, name, mimeType, modifiedTime, webViewLink, size)',
       },
       signal,
     );
@@ -111,6 +129,15 @@ export class DriveClient {
   async extractText(file: DriveFile, signal?: AbortSignal): Promise<string | null> {
     const how = extractionFor(file.mimeType);
     if (!how) return null;
+    if (how.kind === 'document') {
+      if (!this.extractDocument) return null; // e.g. the browser dev build
+      const res = await this.get(
+        `/files/${encodeURIComponent(file.id)}`,
+        { ...DriveClient.common, alt: 'media' },
+        signal,
+      );
+      return this.extractDocument(new Uint8Array(await res.arrayBuffer()), how.format);
+    }
     const res =
       how.kind === 'export'
         ? await this.get(

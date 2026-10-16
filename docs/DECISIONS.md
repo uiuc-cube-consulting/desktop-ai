@@ -63,7 +63,7 @@ Newest last. Each entry: what we decided, why, and what we considered instead. A
 
 ## 2026-10-11: Drive is read live, never stored in Supabase
 
-**Decision:** Search Drive at question time with the user's token, restricted to the project's folder tree (BFS, up to 60 folders). Export Google Docs/Slides as text and Sheets as CSV (first sheet). Cache the extracted text on disk, keyed by `fileId:modifiedTime`. PDF/DOCX/PPTX show as "not yet supported" cards.
+**Decision:** Search Drive at question time with the user's token, restricted to the project's folder tree (BFS, up to 60 folders). Export Google Docs/Slides as text and Sheets as CSV (first sheet). Cache the extracted text on disk, keyed by `fileId:modifiedTime`. PDF/DOCX/PPTX are extracted on the laptop too (since 2026-10-16, see below).
 **Why:** Drive already enforces per-person access. Copying documents into a shared index would create a second copy with different, weaker access rules.
 **Trade-off:** Drive `fullText contains` is keyword search, not meaning-based search. The local model rewrites the question into 2–3 keyword queries to compensate. An on-device semantic index is a team issue.
 **Note:** citation cards store a ~240-character snippet of the Drive file with the message (see PRIVACY.md). Easy to drop if an engagement requires it.
@@ -200,4 +200,29 @@ The redesign was meant to be visual only. These are the places where something v
 **`session.refresh()` reloads in the background** (no full-screen spinner), so the page you're on stays open after an admin change.
 
 **Alternatives:** wait for sign-in before assigning (bad launch-day experience); a SECURITY DEFINER admin API (more surface to get wrong than RLS + invoker functions).
+
+## 2026-10-16: PDF, Word and PowerPoint are extracted in Rust, on the laptop
+
+**Decision:** For PDF, DOCX and PPTX files found by Drive search ([#5](https://github.com/uiuc-cube-consulting/desktop-ai/issues/5)):
+- The app downloads the file (`alt=media`) with the user's own token.
+- It sends the raw bytes over Tauri IPC to `extract_document` (`src-tauri/src/extract.rs`), which runs on a blocking thread.
+- **PDF** uses `pdf-extract`, wrapped in `catch_unwind`, because unusual PDFs can panic it.
+- **DOCX/PPTX** are zip + XML: the text of `w:t` / `a:t` runs, a newline per paragraph, and slides sorted by number with "Slide N:" headings.
+- The extracted text goes into the existing disk cache (`fileId:modifiedTime`) like Google Docs do.
+
+**Why Rust rather than pdf.js:**
+- Nothing is added to the web bundle.
+- Big files never block the UI thread.
+- The same code runs on macOS and Windows.
+
+**Limits:**
+- Files over **20 MB** (Drive's `size`) aren't downloaded.
+- Decompressed XML is capped at 30 MB per entry, as a zip-bomb guard.
+- Extracted text is capped at 400k characters.
+
+**What people see:**
+- A scanned PDF with no text layer shows a "No text found… it may be a scan" card.
+- A file that fails to parse shows a card instead of failing the whole answer, and isn't cached, so a fixed file is retried.
+
+**Not done:** OCR for scans; legacy `.doc`/`.ppt`; Excel files. They show as cards to open in Drive.
 

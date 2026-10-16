@@ -1,6 +1,6 @@
 # 15 · PDF / DOCX / PPTX extraction for Drive files
 
-> Status: **Not started** · Issue #5 · Labels: `type: feature`, `area: drive`, `difficulty: medium`
+> Status: **Built** (v1.0). See README.md and INTEGRATION.md · Issue #5 · Labels: `type: feature`, `area: drive`, `difficulty: medium`
 
 ## Problem
 A lot of client material is PDFs and Office files. Today they're found but unreadable.
@@ -12,12 +12,12 @@ Read text from PDF, Word (.docx) and PowerPoint (.pptx) files found by Drive sea
 As a consultant, when the assistant finds the client's PDF report in our Drive folder, I want it to actually read and cite it.
 
 ## Acceptance criteria
-- [ ] `extractionFor()` handles `application/pdf`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`, `...presentationml.presentation`
-- [ ] Extraction runs **on the laptop** (Rust crate or a JS library bundled in the app); nothing is uploaded
-- [ ] Size limits: skip files over a configurable size (e.g. 20 MB) with a clear card message
-- [ ] Extracted text goes through the existing disk cache (`fileId:modifiedTime`)
-- [ ] Scanned PDFs (no text layer) show "no extractable text" rather than an empty source
-- [ ] Vitest tests with small fixture files committed under `src/features/15-drive-file-extraction/fixtures/` (fake content only)
+- [x] `extractionFor()` handles `application/pdf`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`, `...presentationml.presentation`
+- [x] Extraction runs **on the laptop** (Rust crate or a JS library bundled in the app); nothing is uploaded
+- [x] Size limits: skip files over a configurable size (e.g. 20 MB) with a clear card message
+- [x] Extracted text goes through the existing disk cache (`fileId:modifiedTime`)
+- [x] Scanned PDFs (no text layer) show "no extractable text" rather than an empty source
+- [x] Vitest tests with small fixture files committed under `src/features/15-drive-file-extraction/fixtures/` (fake content only)
 
 ## Files you'll likely touch
 - `src/features/03-drive-search/driveClient.ts` (`extractionFor`, `extractText`)

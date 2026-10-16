@@ -25,18 +25,21 @@ import {
 
 export type Phase = 'idle' | 'searching' | 'answering';
 
-let driveDeps: DriveSearchDeps | null = null;
-function getDriveDeps(chatModel: string): DriveSearchDeps {
-  driveDeps ??= {
-    drive: new DriveClient(
-      () => driveTokens.getAccessToken(),
-      appFetch(),
-      isTauri() ? extractDocument : undefined,
-    ),
+let driveClient: DriveClient | null = null;
+/** One Drive client per app session; the models come from the current config each time. */
+function getDriveDeps(chatModel: string, embedModel: string): DriveSearchDeps {
+  driveClient ??= new DriveClient(
+    () => driveTokens.getAccessToken(),
+    appFetch(),
+    isTauri() ? extractDocument : undefined,
+  );
+  return {
+    drive: driveClient,
     cache: textCache,
     complete: (messages) => ollama().complete(chatModel, messages),
+    embedder: ollama(),
+    embedModel,
   };
-  return driveDeps;
 }
 
 export function useChat(opts: {
@@ -101,7 +104,7 @@ export function useChat(opts: {
           ? { id: opts.project.id, drive_folder_id: opts.project.drive_folder_id }
           : null,
         question,
-        drive: getDriveDeps(opts.chatModel),
+        drive: getDriveDeps(opts.chatModel, config.embedModel),
         signal: ctrl.signal,
       });
       const sources = gathered.contexts.map((c) => c.source);

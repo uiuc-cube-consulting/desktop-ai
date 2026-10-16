@@ -169,3 +169,92 @@ describe('searchDrive with PDF / Word / PowerPoint extraction', () => {
     expect(cache.size).toBe(0); // not cached, so a fixed file is retried next time
   });
 });
+
+describe('searchDrive sends the relevant part of long files', () => {
+  beforeEach(() => clearFolderTreeCache());
+
+  it('uses local embeddings to pick passages instead of the first few thousand characters', async () => {
+    const long = [
+      ...Array.from({ length: 80 }, (_, i) => `Background paragraph ${i} about the weather.`),
+      'Decision: pricing goes up 5% in March.',
+      ...Array.from({ length: 80 }, (_, i) => `Appendix paragraph ${i} about the weather.`),
+    ].join('\n\n');
+    const fetchFn = fakeFetch({
+      '/export': () => new Response(long),
+      '/files?': (url) => {
+        const q = new URL(url).searchParams.get('q')!;
+        if (q.includes("mimeType = 'application/vnd.google-apps.folder'"))
+          return jsonResponse({ files: [] });
+        return jsonResponse({ files: [files.doc] });
+      },
+    });
+    const embed = async (_m: string, input: string[]) =>
+      input.map((t) => [t.toLowerCase().includes('pricing') ? 1 : 0, 0.01]);
+    const [doc] = await searchDrive(
+      {
+        drive: new DriveClient(async () => 'tok', fetchFn),
+        cache: { get: async () => null, put: async () => undefined },
+        complete: async () => '["pricing"]',
+        embedder: { embed },
+        embedModel: 'nomic-embed-text',
+      },
+      {
+        question: 'What happens to pricing?',
+        folderIds: ['root'],
+        maxFiles: 1,
+        maxCharsPerFile: 800,
+      },
+    );
+    expect(doc!.text).toContain('pricing goes up 5% in March');
+    expect(doc!.text.length).toBeLessThanOrEqual(800);
+  });
+});
+
+describe('Google Sheets: every tab', () => {
+  beforeEach(() => clearFolderTreeCache());
+
+  it('exports .xlsx and extracts it on the laptop when the extractor is available', async () => {
+    const sheet = {
+      id: 's1',
+      name: 'Budget',
+      mimeType: 'application/vnd.google-apps.spreadsheet',
+      modifiedTime: '2026-10-01T00:00:00Z',
+    };
+    const fetchFn = fakeFetch({
+      '/export': () => new Response(new Uint8Array([80, 75])),
+      '/files?': (url) => {
+        const q = new URL(url).searchParams.get('q')!;
+        if (q.includes("mimeType = 'application/vnd.google-apps.folder'"))
+          return jsonResponse({ files: [] });
+        return jsonResponse({ files: [sheet] });
+      },
+    });
+    const formats: string[] = [];
+    const cache = new Map<string, string>();
+    const [out] = await searchDrive(
+      {
+        drive: new DriveClient(
+          async () => 'tok',
+          fetchFn,
+          async (_b, f) => {
+            formats.push(f);
+            return 'Sheet: Budget\nRent | 4200\n\nSheet: Sites\nUrbana | Downtown';
+          },
+        ),
+        cache: {
+          get: async (k: string) => cache.get(k) ?? null,
+          put: async (k: string, v: string) => void cache.set(k, v),
+        },
+        complete: async () => '["budget"]',
+      },
+      { question: 'budget?', folderIds: ['root'], maxFiles: 1 },
+    );
+    expect(formats).toEqual(['xlsx']);
+    const exportCall = fetchFn.calls.find((c) => c.url.includes('/export'))!;
+    expect(new URL(exportCall.url).searchParams.get('mimeType')).toBe(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    expect(out!.text).toContain('Sheet: Sites');
+    expect([...cache.keys()]).toEqual(['s1:2026-10-01T00:00:00Z:all-tabs']);
+  });
+});

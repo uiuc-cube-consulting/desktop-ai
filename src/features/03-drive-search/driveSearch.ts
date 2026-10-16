@@ -4,7 +4,15 @@
 // Drive text is used for this one prompt and the local cache only. It is never sent to Supabase.
 import type { RetrievedContext } from '@/lib/types';
 import { truncate } from '../02-rag/buildPrompt';
-import { DriveClient, buildSearchQuery, extractionFor, type DriveFile } from './driveClient';
+import {
+  DriveClient,
+  GOOGLE_SHEET,
+  buildSearchQuery,
+  extractionFor,
+  type DriveFile,
+} from './driveClient';
+import type { Embedder } from '../02-rag/retrieve';
+import { relevantExcerpt } from './excerpt';
 import { parseQueries, rewriteMessages } from './queryRewrite';
 
 export interface TextCache {
@@ -17,6 +25,12 @@ export interface DriveSearchDeps {
   cache: TextCache;
   /** Calls the local model; used for query rewriting. */
   complete: (messages: ReturnType<typeof rewriteMessages>) => Promise<string>;
+  /**
+   * Local embeddings, to send the most relevant passages of long files instead of their
+   * first few thousand characters. Without it, long files are simply truncated.
+   */
+  embedder?: Embedder;
+  embedModel?: string;
 }
 
 /** PDFs/Office files above this are shown as a card but not downloaded. */
@@ -46,6 +60,25 @@ export function clearFolderTreeCache() {
   treeCache.clear();
 }
 
+async function excerptOrTruncate(
+  deps: DriveSearchDeps,
+  text: string,
+  question: string,
+  maxChars: number,
+  key: string,
+): Promise<string> {
+  if (text.length <= maxChars || !deps.embedder || !deps.embedModel)
+    return truncate(text, maxChars);
+  try {
+    return await relevantExcerpt(
+      { embedder: deps.embedder, embedModel: deps.embedModel, cache: deps.cache },
+      { text, question, maxChars, cacheKey: key },
+    );
+  } catch {
+    return truncate(text, maxChars); // embedding failed: fall back to the start of the file
+  }
+}
+
 /** Card text for Drive files the assistant couldn't read. */
 export const UNREADABLE = {
   type: 'Can’t read this file type. Open it in Drive instead.',
@@ -55,7 +88,8 @@ export const UNREADABLE = {
 };
 
 export function cacheKey(f: DriveFile): string {
-  return `${f.id}:${f.modifiedTime}`;
+  // Sheets used to be cached as first-tab CSV; ":all-tabs" makes old entries miss.
+  return `${f.id}:${f.modifiedTime}${f.mimeType === GOOGLE_SHEET ? ':all-tabs' : ''}`;
 }
 
 export function driveUrl(f: DriveFile): string {
@@ -132,14 +166,15 @@ export async function searchDrive(
         try {
           text = await deps.drive.extractText(file, opts.signal);
         } catch (e) {
-          if (how.kind !== 'document' || opts.signal?.aborted) throw e;
+          const parsed = how.kind === 'document' || file.mimeType === GOOGLE_SHEET;
+          if (!parsed || opts.signal?.aborted) throw e;
           return cardOnly(UNREADABLE.broken); // one odd file shouldn't fail the whole answer
         }
         if (text == null) return cardOnly(UNREADABLE.type);
         await deps.cache.put(key, text).catch(() => undefined);
       }
       if (how.kind === 'document' && !text.trim()) return cardOnly(UNREADABLE.noText);
-      const clipped = truncate(text, maxChars);
+      const clipped = await excerptOrTruncate(deps, text, opts.question, maxChars, key);
       return {
         score: normScore,
         text: clipped,

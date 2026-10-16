@@ -52,3 +52,27 @@ with zipfile.ZipFile("sample.pptx", "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("ppt/slides/slide10.xml", slide("Next steps", "Send the survey"))
     z.writestr("ppt/slides/slide1.xml", slide("Kickoff agenda (FAKE)", "Goals and timeline"))
     z.writestr("ppt/slides/slide2.xml", slide("Competitors", "Three regional chains"))
+
+# A workbook with two tabs (as Google Sheets exports them). Tab order comes from
+# workbook.xml, not from the sheet file names: "Budget" is sheet2.xml on purpose.
+S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+with zipfile.ZipFile("sample.xlsx", "w", zipfile.ZIP_DEFLATED) as z:
+    z.writestr("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>')
+    z.writestr("xl/workbook.xml", f'<?xml version="1.0"?><workbook {S} {R}><sheets>'
+               '<sheet name="Budget" sheetId="1" r:id="rId2"/><sheet name="Sites" sheetId="2" r:id="rId1"/>'
+               '</sheets></workbook>')
+    z.writestr("xl/_rels/workbook.xml.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+               '<Relationship Id="rId1" Type="worksheet" Target="worksheets/sheet1.xml"/>'
+               '<Relationship Id="rId2" Type="worksheet" Target="/xl/worksheets/sheet2.xml"/></Relationships>')
+    z.writestr("xl/sharedStrings.xml", f'<?xml version="1.0"?><sst {S}>'
+               '<si><t>Item</t></si><si><t>Cost</t></si><si><r><t>Rent </t></r><r><t>&amp; utilities</t></r></si>'
+               '<si><t>City</t></si><si><t>Area</t></si></sst>')
+    z.writestr("xl/worksheets/sheet2.xml", f'<?xml version="1.0"?><worksheet {S}><sheetData>'
+               '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row>'
+               '<row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2"><v>4200</v></c></row>'
+               '<row r="3"></row></sheetData></worksheet>')
+    z.writestr("xl/worksheets/sheet1.xml", f'<?xml version="1.0"?><worksheet {S}><sheetData>'
+               '<row r="1"><c r="A1" t="s"><v>3</v></c><c r="B1" t="s"><v>4</v></c></row>'
+               '<row r="2"><c r="A2" t="inlineStr"><is><t>Urbana</t></is></c><c r="B2" t="inlineStr"><is><t>Downtown</t></is></c>'
+               '<c r="C2" t="inlineStr"><is><t>inline note</t></is></c></row></sheetData></worksheet>')

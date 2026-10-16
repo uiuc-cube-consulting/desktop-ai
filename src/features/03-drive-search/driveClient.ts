@@ -22,8 +22,9 @@ export const FOLDER = 'application/vnd.google-apps.folder';
 export const PDF = 'application/pdf';
 export const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+export const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-export type DocumentFormat = 'pdf' | 'docx' | 'pptx';
+export type DocumentFormat = 'pdf' | 'docx' | 'pptx' | 'xlsx';
 
 /** Turns a downloaded PDF/DOCX/PPTX into text on the laptop (Rust: extract.rs). */
 export type DocumentExtractor = (bytes: Uint8Array, format: DocumentFormat) => Promise<string>;
@@ -38,11 +39,13 @@ export function extractionFor(
   | null {
   if (mimeType === GOOGLE_DOC) return { kind: 'export', mime: 'text/plain' };
   if (mimeType === GOOGLE_SLIDES) return { kind: 'export', mime: 'text/plain' };
-  if (mimeType === GOOGLE_SHEET) return { kind: 'export', mime: 'text/csv' }; // first sheet only
+  // CSV export only has the first tab; with the extractor we export .xlsx instead (every tab).
+  if (mimeType === GOOGLE_SHEET) return { kind: 'export', mime: 'text/csv' };
   if (mimeType.startsWith('text/') || mimeType === 'application/json') return { kind: 'download' };
   if (mimeType === PDF) return { kind: 'document', format: 'pdf' };
   if (mimeType === DOCX) return { kind: 'document', format: 'docx' };
   if (mimeType === PPTX) return { kind: 'document', format: 'pptx' };
+  if (mimeType === XLSX) return { kind: 'document', format: 'xlsx' };
   return null;
 }
 
@@ -129,6 +132,15 @@ export class DriveClient {
   async extractText(file: DriveFile, signal?: AbortSignal): Promise<string | null> {
     const how = extractionFor(file.mimeType);
     if (!how) return null;
+    if (file.mimeType === GOOGLE_SHEET && this.extractDocument) {
+      // Every tab, with tab names as headings (Drive's CSV export stops at the first tab).
+      const res = await this.get(
+        `/files/${encodeURIComponent(file.id)}/export`,
+        { mimeType: XLSX },
+        signal,
+      );
+      return this.extractDocument(new Uint8Array(await res.arrayBuffer()), 'xlsx');
+    }
     if (how.kind === 'document') {
       if (!this.extractDocument) return null; // e.g. the browser dev build
       const res = await this.get(

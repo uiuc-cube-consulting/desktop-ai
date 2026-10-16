@@ -9,7 +9,7 @@
 | Answer says "No project notes, chats or Drive files matched…" | Nothing relevant indexed yet | Ask a PM/SC to add Project info notes. Check the project has a Drive folder linked (Project info tab). |
 | "Your Google Drive connection expired. Reconnect Google…" | Refresh token revoked or expired. In Google "Testing" mode this happens **every 7 days**. | Click **Reconnect Google** (in the chat or Settings). |
 | "Drive permission is missing" | You unticked Drive access on Google's consent screen | Settings → Reconnect Google, and allow Drive access. |
-| Drive card says "Can't read this file type" | Only Google Docs/Sheets/Slides, PDF, Word (.docx), PowerPoint (.pptx) and plain text are read | Open it from the card. Old `.doc`/`.ppt` and Excel files aren't read; save them as Google files or .docx/.pptx. |
+| Drive card says "Can't read this file type" | Only Google Docs/Sheets/Slides, PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx) and plain text are read | Open it from the card. Old `.doc`/`.ppt`/`.xls` files aren't read; save them as Google files or the newer formats. |
 | Drive card says "No text found… it may be a scan" | The PDF is an image with no text layer | Open it from the card. OCR isn't supported. |
 | Drive card says "Too large to read here" | The file is over 20 MB | Open it from the card, or split it. |
 | Drive results never show up | Project has no `drive_folder_id`, or you don't have access to that folder in Drive | Ask an exec to link the folder. Check you can open it in your browser with the same Google account. |

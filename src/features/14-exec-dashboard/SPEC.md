@@ -2,6 +2,8 @@
 
 > Status: **Not started** · Issue #4 · Labels: `type: feature`, `area: ui`, `area: rag`, `difficulty: medium`
 
+_Updated Oct 16, 2026:_ an exec-only Admin page exists (`src/features/11-admin-console/`, #49). Put the dashboard there as a tab or next to it in the sidebar footer.
+
 ## Problem
 Execs oversee every project but today can only browse one project at a time.
 

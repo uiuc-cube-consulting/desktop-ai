@@ -2,6 +2,8 @@
 
 > Status: **Not started** · Issue #9 · Labels: `type: feature`, `area: drive`, `area: chat`, `difficulty: medium`
 
+_Updated Oct 16, 2026:_ v1.0 ships in Google's Testing mode with only `drive.readonly` (#47). Ask for `drive.file` only on first export (incremental consent), and update INSTALL.md and PRIVACY.md.
+
 ## Problem
 Answers usually end up in a deliverable; copy-paste loses formatting and sources.
 

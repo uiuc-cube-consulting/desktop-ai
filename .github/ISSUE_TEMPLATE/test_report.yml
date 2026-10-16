@@ -1,0 +1,70 @@
+name: Test report
+description: Something went wrong (or felt confusing) while testing or using the app. No coding needed.
+labels: ["type: bug", "type: testing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! Fill in what you can; rough notes are fine.
+        **Never paste client material, real client names, or screenshots of client documents.** Use the test project's fake data.
+        Data visible to the wrong person? Don't post it here: use "Security or privacy concern" in the issue chooser instead.
+  - type: input
+    id: test
+    attributes:
+      label: Which test were you running?
+      description: The issue number of the test script, e.g. "#63". Leave empty if you were just using the app.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead? Copy any error message exactly.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you clicked or typed, in order. The step number from the test script is enough.
+      placeholder: |
+        1. Opened the app, signed in as a consultant
+        2. Asked "What is the café's top seller?" in Test project (FAKE)
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot or screen recording
+      description: Drag an image or video in here. Crop out anything personal.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS (Apple chip M1 or newer), macOS (Intel), Windows 11, Windows 10]
+    validations:
+      required: true
+  - type: input
+    id: laptop
+    attributes:
+      label: Laptop model and memory (RAM)
+      description: "Mac: Apple menu → About This Mac. Windows: Settings → System → About. For example: MacBook Air M2, 8 GB."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version and model
+      description: "In the app: Settings → App → Version, and Settings → Local AI → Chat model. For example: 0.9.0, qwen3:4b."
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your role on the project you were using
+      options: [Consultant, SC, PM, Exec, Not sure]
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How bad is it?
+      options:
+        - "Blocks me completely (can't install, sign in or chat)"
+        - "Something is wrong but I could keep going"
+        - "Confusing or slow, but it works"

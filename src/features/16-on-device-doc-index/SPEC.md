@@ -2,6 +2,8 @@
 
 > Status: **Not started** · Issue #6 · Labels: `type: feature`, `area: rag`, `area: drive`, `area: desktop`, `difficulty: hard`
 
+_Updated Oct 16, 2026:_ since #59, long Drive files are chunked and embedded on the laptop at question time with vectors cached on disk (`src/features/03-drive-search/excerpt.ts`); PDF/Office extraction exists (`extractDocument()`, #50). Build the index on top of these.
+
 ## Problem
 Drive `fullText contains` is keyword search. Questions phrased differently from the document miss it.
 

@@ -1,6 +1,6 @@
 # 13 · Semester rollover & archive
 
-> Status: **Not started** · Issue #3 · Labels: `type: feature`, `area: supabase`, `area: ui`, `difficulty: medium`
+> Status: **Partly built: semesters and "Make current" shipped in the admin console (#49); the end-of-semester flow is left** · Issue #3 · Labels: `type: feature`, `area: supabase`, `area: ui`, `difficulty: medium`
 
 ## Problem
 Twice a year execs need to switch the whole org over. Doing it by hand risks leaving two current semesters, orphaned projects, or PMs losing (or keeping) elevated access unexpectedly.
@@ -12,20 +12,24 @@ Close a semester, archive its projects, start the next one, optionally carry mem
 As an exec at the start of a semester, I want a guided "Start new semester" flow that archives last semester's projects and sets up the new one, so leads' access and everyone's sidebar are right on day one.
 
 ## Acceptance criteria
-- [ ] Exec-only "Start new semester" flow: name + dates → creates the semester, sets it current, and marks the previous semester's `active` projects `completed` (or `archived`, chosen in the flow)
-- [ ] Optional carry-over: pick projects whose members should be copied to a new project in the new semester (roles copied, editable)
-- [ ] Implemented as one SQL function `rollover_semester(...)` (SECURITY INVOKER, exec-checked) so it's atomic
-- [ ] Sidebar: past semesters collapsed by default, with an "Archive" label. Archived projects are read-only in the UI (no new chats)
-- [ ] Decide and document: can members still add chats to `completed`/`archived` projects? (Suggest: no new chats in `archived`, enforced in the DB via the filing trigger)
-- [ ] docs/ACCESS_MODEL.md updated if any rule changes
+**Already exists (#49):**
+- **Admin → Semesters:** create and edit semesters; **Make current** calls `set_current_semester()`, which is atomic and exec-only
+- **Admin → Projects & teams:** each project's **status** (active / completed / archived) can be changed one at a time
+- **Pending memberships:** people can be added to a project by email before they sign in
+- **PM/SC browse access** already follows the current semester (`is_lead()`)
+
+**Left to build:**
+- [ ] **"End semester" flow** in Admin → Semesters: pick the outgoing semester, then mark all of its `active` projects `completed` (or `archived`) in one action, with a confirm dialog listing what changes
+- [ ] **Carry teams over:** for chosen projects, create a project in the new semester with the same members and roles (editable before confirming). Reuse `admin_add_project_member` or a new `rollover_projects(...)` SQL function (SECURITY INVOKER, exec-checked) so it's atomic.
+- [ ] **No new chats in `archived` projects**, enforced in the database by extending the `chats_enforce_filing` trigger. Decide and document whether `completed` projects still accept chats (suggest yes).
+- [ ] **Sidebar:** past semesters collapsed by default, with an "Archive" label. Archived projects show a read-only banner, and "New chat in this project" is hidden.
+- [ ] `docs/ACCESS_MODEL.md` updated with the archived rule
 
 ## Files you'll likely touch
-- `supabase/migrations/<new>_rollover.sql`
-- `supabase/tests/<new>_rollover_test.sql`
-- `src/features/13-semester-rollover/*`
-- `src/features/01-chat/Sidebar.tsx, sidebarModel.ts`
-- `src/features/11-admin-console/*` (if it exists by then)
-- `src/lib/database.types.ts` (regenerate)
+- `src/features/11-admin-console/SemestersAdmin.tsx`, `adminApi.ts`
+- `supabase/migrations/<new>_rollover.sql`, `supabase/tests/<new>_rollover_test.sql`
+- `src/features/01-chat/Sidebar.tsx`, `sidebarModel.ts`, `ProjectPage.tsx`
+- `docs/ACCESS_MODEL.md`, `src/features/13-semester-rollover/SPEC.md`
 
 ## Data model changes
 Function `rollover_semester`. Possibly extend `enforce_chat_filing` to reject new chats in archived projects.

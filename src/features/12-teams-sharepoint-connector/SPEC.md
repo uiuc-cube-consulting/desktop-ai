@@ -2,6 +2,8 @@
 
 > Status: **Not started** · Issue #2 · Labels: `type: feature`, `area: teams`, `difficulty: hard`, `needs decision`
 
+_Updated Oct 16, 2026:_ execs set per-project fields in Admin → Projects & teams (#49); Word/PowerPoint/PDF/Excel extraction runs on the laptop via `extractDocument()` (#50, #59). Reuse both.
+
 ## Problem
 Some clients share files through Teams rather than Drive. Consultants can't use those files with the assistant today.
 

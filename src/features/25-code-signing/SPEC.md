@@ -1,6 +1,6 @@
 # 25 · macOS notarization & Windows code signing
 
-> Status: **Not started** · Issue #15 · Labels: `type: chore`, `area: desktop`, `difficulty: medium`
+> Status: **Partly built: ad-hoc macOS signing shipped (#58); notarization and Windows signing need an exec cost decision** · Issue #15 · Labels: `type: ops`, `area: release`, `needs decision`, `difficulty: medium`
 
 ## Problem
 Members are non-technical; scary warnings will stop installs and train people to click through warnings.
@@ -12,16 +12,19 @@ Sign and notarize macOS builds and sign Windows installers in the release workfl
 As a new member, I want to install the app without bypassing security warnings.
 
 ## Acceptance criteria
-- [ ] macOS: Apple Developer Program account (org or individual), Developer ID Application certificate, notarization via `APPLE_ID` / `APPLE_PASSWORD` (app-specific) / `APPLE_TEAM_ID` or an App Store Connect API key in GitHub secrets
-- [ ] Windows: decide between an OV/EV certificate and Azure Trusted Signing; configure `bundle.windows` signing in a release-only config
-- [ ] `release.yml` updated; secrets documented in docs/RELEASING.md
-- [ ] Verify: fresh macOS machine opens without right-click → Open; Windows shows a publisher name
+**Already exists:**
+- **Ad-hoc signing on macOS** (#58). Apple-chip Macs no longer call the downloaded app "damaged". People still have to click **Privacy & Security → Open Anyway** once.
+- **The install guide** (`docs/INSTALL.md`) walks members through both warnings, so v1.0 ships unsigned.
+
+**Left to build:**
+- [ ] **Decision (execs):** Apple Developer account (org or individual), and a Windows option (OV/EV certificate or Azure Trusted Signing). Record it in `docs/DECISIONS.md`.
+- [ ] **macOS:** a Developer ID Application certificate, and notarization in `release.yml` via `APPLE_ID` / `APPLE_PASSWORD` (app-specific) / `APPLE_TEAM_ID` or an App Store Connect API key. These go in GitHub secrets. Replace `signingIdentity: "-"` in a release-only config.
+- [ ] **Windows:** configure `bundle.windows` signing in the release-only config
+- [ ] `docs/RELEASING.md` (secrets) and `docs/INSTALL.md` updated: remove the warning steps that no longer appear
+- [ ] **Verify:** a fresh Mac opens the downloaded app with no Privacy & Security step, and Windows shows CUBE's publisher name with no SmartScreen block
 
 ## Files you'll likely touch
-- `.github/workflows/release.yml`
-- `scripts/write-release-config.mjs`
-- `docs/RELEASING.md`
-- `README.md`
+`.github/workflows/release.yml`, `scripts/write-release-config.mjs`, `src-tauri/tauri.conf.json`, `docs/RELEASING.md`, `docs/INSTALL.md`, `src/features/25-code-signing/SPEC.md`
 
 ## Data model changes
 None.

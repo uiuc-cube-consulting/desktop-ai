@@ -1,6 +1,6 @@
 # 17 · Prompt/skill library editor
 
-> Status: **Not started** · Issue #7 · Labels: `type: feature`, `area: ui`, `difficulty: easy`, `difficulty: medium`
+> Status: **Not started** · Issue #7 · Labels: `type: feature`, `area: ui`, `difficulty: medium`
 
 ## Problem
 Templates can only be added in the Supabase dashboard today.
@@ -12,11 +12,11 @@ Create, edit, preview and share prompt templates in the app (global for execs, p
 As a PM, I want to save our team's weekly-update prompt as a project template so everyone on the project can use it with `/`.
 
 ## Acceptance criteria
+_Writing new templates moved to #73 (content) and #74 (migration); this spec is the in-app editor only._
 - [ ] "Manage templates" link in the template menu, shown when the user can write some template scope
 - [ ] Form: title, description, body with live placeholder detection (reuse `extractPlaceholders`) and a preview of the fill form
 - [ ] Scope picker: Global (execs only) or a project the user leads
 - [ ] Edit/delete permissions match RLS (creator who still leads the project, or exec)
-- [ ] Add at least 5 more templates via a migration: e.g. interview guide, executive summary, issue tree, survey questions, recommendation memo
 
 ## Files you'll likely touch
 - `src/features/17-prompt-library-editor/*` (new)

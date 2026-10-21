@@ -1,17 +1,16 @@
-# TODO(CUBE): replace the placeholder team below with real GitHub handles or a team
 # (e.g. @uiuc-cube-consulting/desktop-ai-leads). Code owners are auto-requested for review.
 # Then enable branch protection on `main` with "Require review from Code Owners".
 
-*                                   @uiuc-cube-consulting/REPLACE-ME-tech-leads
+*                                   @recalculator @manntalati
 
 # Security-critical paths: always need a tech lead.
-/supabase/migrations/               @uiuc-cube-consulting/REPLACE-ME-tech-leads
-/supabase/tests/                    @uiuc-cube-consulting/REPLACE-ME-tech-leads
-/src-tauri/capabilities/            @uiuc-cube-consulting/REPLACE-ME-tech-leads
-/src-tauri/tauri.conf.json          @uiuc-cube-consulting/REPLACE-ME-tech-leads
-/src/lib/auth/                      @uiuc-cube-consulting/REPLACE-ME-tech-leads
-/src/lib/prompts/                   @uiuc-cube-consulting/REPLACE-ME-tech-leads
-/.github/workflows/                 @uiuc-cube-consulting/REPLACE-ME-tech-leads
-/scripts/                           @uiuc-cube-consulting/REPLACE-ME-tech-leads
-/docs/PRIVACY.md                    @uiuc-cube-consulting/REPLACE-ME-tech-leads
-/docs/ACCESS_MODEL.md               @uiuc-cube-consulting/REPLACE-ME-tech-leads
+/supabase/migrations/               @recalculator @manntalati
+/supabase/tests/                    @recalculator @manntalati
+/src-tauri/capabilities/            @recalculator @manntalati
+/src-tauri/tauri.conf.json          @recalculator @manntalati
+/src/lib/auth/                      @recalculator @manntalati
+/src/lib/prompts/                   @recalculator @manntalati
+/.github/workflows/                 @recalculator @manntalati
+/scripts/                           @recalculator @manntalati
+/docs/PRIVACY.md                    @recalculator @manntalati
+/docs/ACCESS_MODEL.md               @recalculator @manntalati

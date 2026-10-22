@@ -1,5 +1,5 @@
-# (e.g. @uiuc-cube-consulting/desktop-ai-leads). Code owners are auto-requested for review.
-# Then enable branch protection on `main` with "Require review from Code Owners".
+# Tech leads. Code owners are auto-requested for review on every PR.
+# Once `main` has branch protection (#82), turn on "Require review from Code Owners".
 
 *                                   @recalculator @manntalati
 

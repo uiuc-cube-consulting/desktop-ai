@@ -5,8 +5,9 @@
 //! passwords as UTF-16, so anything over 1,280 characters is rejected. A Supabase session is
 //! longer than that, so long values are split across `key#1`, `key#2`, … and `key` holds a
 //! small header with the chunk count. Short values are stored as-is, exactly as before.
-
-const SERVICE: &str = "org.cubeconsulting.desktop-ai";
+//!
+//! Entries are filed under the app's bundle identifier, so a staging build
+//! (`org.cubeconsulting.desktop-ai.staging`) never reads or overwrites production's sign-in.
 
 /// Characters per chunk. 1,000 UTF-16 units = 2,000 bytes, under Windows' 2,560-byte limit.
 const CHUNK_UNITS: usize = 1_000;
@@ -20,15 +21,20 @@ trait Store {
     fn delete(&self, key: &str) -> Result<(), String>;
 }
 
-struct Keychain;
-
-fn entry(key: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(SERVICE, key).map_err(|e| e.to_string())
+/// The OS keychain, under one service name (the app's bundle identifier).
+struct Keychain<'a> {
+    service: &'a str,
 }
 
-impl Store for Keychain {
+impl Keychain<'_> {
+    fn entry(&self, key: &str) -> Result<keyring::Entry, String> {
+        keyring::Entry::new(self.service, key).map_err(|e| e.to_string())
+    }
+}
+
+impl Store for Keychain<'_> {
     fn get(&self, key: &str) -> Result<Option<String>, String> {
-        match entry(key)?.get_password() {
+        match self.entry(key)?.get_password() {
             Ok(v) => Ok(Some(v)),
             Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(e.to_string()),
@@ -36,11 +42,13 @@ impl Store for Keychain {
     }
 
     fn set(&self, key: &str, value: &str) -> Result<(), String> {
-        entry(key)?.set_password(value).map_err(|e| e.to_string())
+        self.entry(key)?
+            .set_password(value)
+            .map_err(|e| e.to_string())
     }
 
     fn delete(&self, key: &str) -> Result<(), String> {
-        match entry(key)?.delete_credential() {
+        match self.entry(key)?.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(e) => Err(e.to_string()),
         }
@@ -133,19 +141,25 @@ fn remove(store: &impl Store, key: &str) -> Result<(), String> {
     store.delete(key)
 }
 
-#[tauri::command]
-pub fn secret_get(key: String) -> Result<Option<String>, String> {
-    read(&Keychain, &key)
+fn keychain(app: &tauri::AppHandle) -> Keychain<'_> {
+    Keychain {
+        service: &app.config().identifier,
+    }
 }
 
 #[tauri::command]
-pub fn secret_set(key: String, value: String) -> Result<(), String> {
-    write(&Keychain, &key, &value)
+pub fn secret_get(app: tauri::AppHandle, key: String) -> Result<Option<String>, String> {
+    read(&keychain(&app), &key)
 }
 
 #[tauri::command]
-pub fn secret_delete(key: String) -> Result<(), String> {
-    remove(&Keychain, &key)
+pub fn secret_set(app: tauri::AppHandle, key: String, value: String) -> Result<(), String> {
+    write(&keychain(&app), &key, &value)
+}
+
+#[tauri::command]
+pub fn secret_delete(app: tauri::AppHandle, key: String) -> Result<(), String> {
+    remove(&keychain(&app), &key)
 }
 
 #[cfg(test)]
@@ -269,14 +283,17 @@ mod tests {
     #[test]
     #[ignore]
     fn real_keychain_round_trip() {
+        let kc = Keychain {
+            service: "org.cubeconsulting.desktop-ai.test",
+        };
         let key = "test:chunking-round-trip";
         let v = session(5_000);
-        write(&Keychain, key, &v).unwrap();
-        assert_eq!(read(&Keychain, key).unwrap(), Some(v));
-        write(&Keychain, key, "short").unwrap();
-        assert_eq!(read(&Keychain, key).unwrap().as_deref(), Some("short"));
-        assert_eq!(Keychain.get(&chunk_key(key, 1)).unwrap(), None);
-        remove(&Keychain, key).unwrap();
-        assert_eq!(read(&Keychain, key).unwrap(), None);
+        write(&kc, key, &v).unwrap();
+        assert_eq!(read(&kc, key).unwrap(), Some(v));
+        write(&kc, key, "short").unwrap();
+        assert_eq!(read(&kc, key).unwrap().as_deref(), Some("short"));
+        assert_eq!(kc.get(&chunk_key(key, 1)).unwrap(), None);
+        remove(&kc, key).unwrap();
+        assert_eq!(read(&kc, key).unwrap(), None);
     }
 }

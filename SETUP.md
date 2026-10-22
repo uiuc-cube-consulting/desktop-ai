@@ -58,6 +58,22 @@ VITE_ENABLE_DEV_LOGIN=true
 
 Every variable is documented in [.env.example](.env.example). **Never put the service-role / secret key in any env file the app reads.**
 
+### Environments: local, staging, production
+
+The same code runs against three backends. Each is its own Supabase project (and, for staging and production, its own Google OAuth client), so testing never touches real data.
+
+| Environment | Supabase | App config | Run | Build an installer |
+|---|---|---|---|---|
+| **local** | `supabase start` on your laptop, fake seed data | `.env.local` | `npm run tauri dev` | `npm run tauri build` |
+| **staging** | a hosted project used for testing releases, sign-in and Drive. No real member data. | `.env.staging` | `npm run tauri:dev:staging` | `npm run tauri:build:staging` |
+| **production** | CUBE's hosted project | `.env.prod` | (use CI) | `npm run tauri:build:prod` |
+
+- `.env.staging` and `.env.prod` have the same keys as `.env.example`. They are git-ignored. Get the values from whoever owns that environment.
+- Staging and production builds refuse to build if their file is missing a key or points at a local Supabase. They also never show the developer email sign-in, whatever `.env.local` says.
+- Staging builds are a separate app, **CUBE Desktop AI Staging** (bundle id `org.cubeconsulting.desktop-ai.staging`), with their own keychain entries and cache. It installs next to the real app instead of replacing it.
+- Settings shows an **Environment** row (Local / Staging) in every build except production.
+- Releases pick their environment from the tag: `staging-v1.2.0` → staging, `v1.2.0` → production ([docs/RELEASING.md](docs/RELEASING.md)).
+
 ### 4. Run
 
 ```bash
@@ -94,7 +110,7 @@ After changing a migration: `supabase db reset` (re-applies everything + seed), 
 
 ---
 
-## Part B: one-time org setup (production)
+## Part B: one-time setup of a hosted environment (staging or production)
 
 ### 1. Supabase project
 
@@ -116,7 +132,7 @@ After changing a migration: `supabase db reset` (re-applies everything + seed), 
    **Do not run `seed.sql` in production.** It's fake data.
 3. **Turn on the sign-up allowlist hook:** Authentication → Hooks → *Before User Created* → Postgres function → `public.hook_before_user_created`.
 4. **Storage:** create a bucket named `app-releases` and mark it **public**. This holds auto-update files (see [docs/RELEASING.md](docs/RELEASING.md)).
-5. Copy **Project URL** and the **anon / publishable key** from Project Settings → API. Those go in the app build. The **service-role / secret key** goes **only** into the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` (used by the release workflow to upload update files). It must never appear in the repo or in the app.
+5. Copy **Project URL** and the **anon / publishable key** from Project Settings → API. Those go in the app build. The **service-role / secret key** goes **only** into the GitHub secret `STAGING_SUPABASE_SERVICE_ROLE_KEY` or `PRODUCTION_SUPABASE_SERVICE_ROLE_KEY` (used by the release workflow to upload update files). It must never appear in the repo or in the app.
 
 ### 2. Google Cloud (sign-in + Drive)
 
@@ -137,7 +153,7 @@ After changing a migration: `supabase db reset` (re-applies everything + seed), 
    To offboard someone, remove them from the Google test users **and** deactivate them in the app.
 4. **Credentials → Create credentials → OAuth client ID → Application type: Desktop app.**
    - No redirect URIs to configure: desktop clients accept any `http://127.0.0.1:<port>` loopback redirect. The app listens on ports 53682–53685.
-   - Copy the **client ID** and **client secret** into `VITE_GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_SECRET` and into the GitHub secrets `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Google documents that a desktop client's secret isn't confidential. PKCE protects the flow ([DECISIONS](docs/DECISIONS.md)).
+   - Copy the **client ID** and **client secret** into `VITE_GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_SECRET` and into the GitHub secrets `<ENV>_GOOGLE_CLIENT_ID` / `<ENV>_GOOGLE_CLIENT_SECRET` (`<ENV>` is `STAGING` or `PRODUCTION`). Google documents that a desktop client's secret isn't confidential. PKCE protects the flow ([DECISIONS](docs/DECISIONS.md)).
 5. **Supabase → Authentication → Sign In / Providers → Email: turn it off.** Google is the only way to sign in. Otherwise an email/password sign-up for an allowlisted address (even one with `grant_exec`) would work for someone who doesn't own that inbox, unless email confirmation is on. The dev email login is local-only.
 6. **Supabase → Authentication → Providers → Google**: enable it. In **Client IDs** (also called "Authorized Client IDs"), add the desktop client ID. Paste the client secret too. The app signs in with `signInWithIdToken`, so Supabase never redirects. Leave "Skip nonce check" off: the app sends a nonce.
 
@@ -163,4 +179,4 @@ The database enforces the rules (1 PM and at most 2 SCs per project, exec-only c
 
 ### 4. Releases and auto-update
 
-See [docs/RELEASING.md](docs/RELEASING.md): generate the updater signing key, add GitHub secrets, push a `v*` tag.
+See [docs/RELEASING.md](docs/RELEASING.md): generate the environment's updater signing key, add its `STAGING_*` or `PRODUCTION_*` GitHub secrets, push a tag.

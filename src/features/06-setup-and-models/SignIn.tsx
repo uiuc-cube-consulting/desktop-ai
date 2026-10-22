@@ -12,6 +12,7 @@ import {
   SignInCancelledError,
   signInWithGoogleInteractive,
 } from '@/lib/auth/google';
+import { devLoginEnabled } from '@/lib/env';
 import { isTauri } from '@/lib/http';
 import { oauthLoopback } from '@/lib/native';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
@@ -61,7 +62,7 @@ export function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState('c1.acme@cube.test');
   const [password, setPassword] = useState('password123');
-  const devLogin = import.meta.env.VITE_ENABLE_DEV_LOGIN === 'true';
+  const devLogin = devLoginEnabled(import.meta.env);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);

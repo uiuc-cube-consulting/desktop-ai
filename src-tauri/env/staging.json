@@ -1,0 +1,19 @@
+{
+  "productName": "CUBE Desktop AI Staging",
+  "identifier": "org.cubeconsulting.desktop-ai.staging",
+  "build": {
+    "beforeDevCommand": "npm run dev -- --mode staging",
+    "beforeBuildCommand": "npm run build -- --mode staging"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "CUBE Desktop AI (Staging)",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 600
+      }
+    ]
+  }
+}

@@ -1,6 +1,12 @@
 // Pure grouping logic for the sidebar: semester -> project -> chats.
 import type { Access } from '@/lib/access';
 
+export interface SidebarFilter {
+  query: string;
+  mineOnly: boolean;
+  semesterId: string | null;
+}
+
 export interface SidebarProject {
   id: string;
   name: string;
@@ -94,4 +100,65 @@ export function buildSidebar(opts: {
       ? groupBySemester(groups.filter((g) => !opts.memberProjectIds.has(g.project.id)))
       : [],
   };
+}
+
+function matchesFilter(c: SidebarChat, q: string, mineOnly: boolean, userId: string): boolean {
+  if (mineOnly && c.owner_id !== userId) return false;
+  if (q && !c.title.toLowerCase().includes(q)) return false;
+  return true;
+}
+
+function filterGroups(
+  groups: SemesterGroup[],
+  filter: SidebarFilter,
+  userId: string,
+): SemesterGroup[] {
+  const q = filter.query.trim().toLowerCase();
+  const hasTextFilter = q !== '' || filter.mineOnly;
+  return groups
+    .filter((s) => filter.semesterId === null || s.semesterId === filter.semesterId)
+    .map((s) => ({
+      ...s,
+      projects: s.projects
+        .map((g) => ({
+          ...g,
+          chats: hasTextFilter
+            ? g.chats.filter((c) => matchesFilter(c, q, filter.mineOnly, userId))
+            : g.chats,
+        }))
+        .filter((g) => !hasTextFilter || g.chats.length > 0),
+    }))
+    .filter((s) => s.projects.length > 0);
+}
+
+export function filterSidebar(
+  model: SidebarModel,
+  filter: SidebarFilter,
+  userId: string,
+): SidebarModel {
+  const active = filter.query.trim() !== '' || filter.mineOnly || filter.semesterId !== null;
+  if (!active) return model;
+  const q = filter.query.trim().toLowerCase();
+  return {
+    mine: filterGroups(model.mine, filter, userId),
+    crossProject: model.crossProject.filter((c) => matchesFilter(c, q, filter.mineOnly, userId)),
+    browse: filterGroups(model.browse, filter, userId),
+  };
+}
+
+/** Deduplicated semester list in current-first order (mirrors buildSidebar sort). */
+export function allSemesters(
+  model: SidebarModel,
+): Array<{ id: string; name: string; isCurrent: boolean }> {
+  const seen = new Set<string>();
+  const result: Array<{ id: string; name: string; isCurrent: boolean }> = [];
+  for (const groups of [model.mine, model.browse]) {
+    for (const s of groups) {
+      if (!seen.has(s.semesterId)) {
+        seen.add(s.semesterId);
+        result.push({ id: s.semesterId, name: s.semesterName, isCurrent: s.isCurrent });
+      }
+    }
+  }
+  return result;
 }

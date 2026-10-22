@@ -7,11 +7,13 @@ import {
   PanelLeftOpen,
   Plus,
   Search,
+  SearchX,
   Settings,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
+import { EmptyState } from '@/components/EmptyState';
 import { Logo, LogoMark } from '@/components/Logo';
 import { RoleBadge, type RoleKind } from '@/components/RoleBadge';
 import { StatusPill, type LocalModelState } from '@/components/StatusPill';
@@ -28,12 +30,21 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { initials } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { allSemesters, filterSidebar } from './sidebarModel';
 import type { ProjectGroup, SemesterGroup, SidebarChat, SidebarModel } from './sidebarModel';
+
+const ALL_SEMESTERS = 'all';
 
 export type Selection =
   | { kind: 'chat'; chatId: string }
@@ -194,7 +205,7 @@ function SemesterBlocks({
               role={roleFor(g.project.id)}
               onSelect={onSelect}
               defaultOpen={openCurrent && s.isCurrent}
-              forceOpen={isFiltered && s.isCurrent}
+              forceOpen={isFiltered}
             />
           ))}
         </div>
@@ -387,6 +398,7 @@ export function Sidebar({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search chats…"
+            aria-label="Search chats"
             className="h-7 pl-7 pr-7 text-ui"
           />
           {query && (
@@ -401,48 +413,52 @@ export function Sidebar({
           )}
         </div>
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setMineOnly((v) => !v)}
+            aria-pressed={mineOnly}
             className={cn(
-              'rounded px-2 py-0.5 text-xs transition-colors',
-              mineOnly
-                ? 'bg-gold-tint font-medium text-gold-text'
-                : 'text-muted hover:bg-subtle-hover hover:text-fg',
+              'h-6 px-2 text-xs',
+              mineOnly ? 'bg-gold-tint text-gold-text' : 'text-muted',
             )}
           >
             Mine
-          </button>
+          </Button>
           {semesters.length > 1 && (
-            <select
-              value={semesterId ?? ''}
-              onChange={(e) => setSemesterId(e.target.value || null)}
-              className="ml-auto h-6 rounded border border-border bg-subtle px-1.5 text-xs text-fg"
+            <Select
+              value={semesterId ?? ALL_SEMESTERS}
+              onValueChange={(v) => setSemesterId(v === ALL_SEMESTERS ? null : v)}
             >
-              <option value="">All semesters</option>
-              {semesters.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                  {s.isCurrent ? ' (current)' : ''}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger size="sm" aria-label="Semester" className="ml-auto h-6 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_SEMESTERS}>All semesters</SelectItem>
+                {semesters.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.name}
+                    {s.isCurrent ? ' (current)' : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
         </div>
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <nav className="px-2 pt-1 pb-4" aria-label="Projects and chats">
           {isEmpty && (
-            <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
-              <p className="text-xs text-muted">No chats match.</p>
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="text-xs text-fg underline underline-offset-2 hover:text-brand"
-              >
-                Clear filters
-              </button>
-            </div>
+            <EmptyState
+              compact
+              icon={SearchX}
+              title="No chats match"
+              action={
+                <Button size="sm" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              }
+            />
           )}
           {!isEmpty && <SectionLabel>My projects</SectionLabel>}
           {!isEmpty && filteredModel.mine.length === 0 && (
@@ -470,7 +486,9 @@ export function Sidebar({
                 Cross-project
               </SectionLabel>
               {filteredModel.crossProject.length === 0 && (
-                <div className="px-2 py-1 text-xs text-muted">None yet</div>
+                <div className="px-2 py-1 text-xs text-muted">
+                  {isFiltered ? 'No matches' : 'None yet'}
+                </div>
               )}
               <div className="ml-3 border-l border-border pl-1.5">
                 {filteredModel.crossProject.map((c) => (
@@ -492,7 +510,7 @@ export function Sidebar({
                 type="button"
                 className="flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-xs font-semibold hover:bg-subtle-hover"
                 onClick={() => setBrowseOpen(!browseOpen)}
-                aria-expanded={browseOpen}
+                aria-expanded={browseOpen || isFiltered}
               >
                 <Eye className="size-3.5 text-muted" />
                 Browse all projects
@@ -505,11 +523,11 @@ export function Sidebar({
                   className={cn(
                     'size-3.5 text-muted transition-transform',
                     access.isExec && 'ml-auto',
-                    browseOpen && 'rotate-90',
+                    (browseOpen || isFiltered) && 'rotate-90',
                   )}
                 />
               </button>
-              {browseOpen && (
+              {(browseOpen || isFiltered) && (
                 <div className="mt-1">
                   <SemesterBlocks
                     groups={filteredModel.browse}
@@ -521,7 +539,9 @@ export function Sidebar({
                     isFiltered={isFiltered}
                   />
                   {filteredModel.browse.length === 0 && (
-                    <div className="px-2 py-1 text-xs text-muted">No other projects.</div>
+                    <div className="px-2 py-1 text-xs text-muted">
+                      {isFiltered ? 'No matches' : 'No other projects.'}
+                    </div>
                   )}
                 </div>
               )}

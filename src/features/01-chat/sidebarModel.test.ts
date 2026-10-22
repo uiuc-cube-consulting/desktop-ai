@@ -163,6 +163,36 @@ describe('filterSidebar', () => {
   });
 });
 
+describe('filterSidebar on browse', () => {
+  it('filters the projects a user can browse but is not on', () => {
+    const model = buildSidebar({
+      projects: [proj('acme', 'F26', true, '2026-08-24'), proj('cafe', 'S26', false, '2026-01-12')],
+      chats: [
+        {
+          id: 'b1',
+          title: 'Cafe menu',
+          project_id: 'cafe',
+          owner_id: 'u2',
+          updated_at: '2026-04-01',
+        },
+        {
+          id: 'b2',
+          title: 'Staffing',
+          project_id: 'cafe',
+          owner_id: 'u2',
+          updated_at: '2026-04-02',
+        },
+      ],
+      memberProjectIds: new Set(['acme']),
+      access: { canBrowseAll: true },
+    });
+    const result = filterSidebar(model, { query: 'menu', mineOnly: false, semesterId: null }, 'u1');
+    expect(
+      result.browse.flatMap((s) => s.projects.flatMap((g) => g.chats.map((c) => c.id))),
+    ).toEqual(['b1']);
+  });
+});
+
 describe('allSemesters', () => {
   it('returns deduplicated semesters in current-first order', () => {
     const model = buildSidebar({

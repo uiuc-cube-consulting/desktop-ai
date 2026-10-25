@@ -2,6 +2,9 @@ node_modules
 dist
 .env
 .env.local
+# Per-environment app config (.env.staging, .env.prod). Only the examples are committed.
+.env.*
+!.env.example
 *.local
 .DS_Store
 src-tauri/target

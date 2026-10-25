@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { toast } from '@/components/ui/sonner';
 import { driveTokens } from '@/lib/auth/google';
+import { APP_ENV } from '@/lib/env';
 import { initials } from '@/lib/format';
 import { isTauri } from '@/lib/http';
 import { textCache } from '@/lib/native';
@@ -262,6 +263,11 @@ export function SettingsPage({
               CUBE Desktop AI {APP_VERSION}
             </span>
           </Row>
+          {APP_ENV !== 'production' && (
+            <Row label="Environment">
+              <Badge variant="outline">{APP_ENV === 'staging' ? 'Staging' : 'Local'}</Badge>
+            </Row>
+          )}
         </Section>
       </div>
     </div>

@@ -1,16 +1,38 @@
 name: Release
 
-# Push a tag like v0.2.0 to build signed installers + update bundles for macOS and Windows.
-# See docs/RELEASING.md for the one-time setup (signing key, secrets) and the full process.
+# Push a tag to build signed installers + update bundles for macOS and Windows:
+#   v1.2.0          -> production (PRODUCTION_* secrets, production Supabase bucket)
+#   staging-v1.2.0  -> staging    (STAGING_* secrets, staging Supabase bucket, "… Staging" app)
+# See docs/RELEASING.md for the one-time setup (signing keys, secrets) and the full process.
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', 'staging-v*']
 
 permissions:
   contents: write
 
 jobs:
+  target:
+    runs-on: ubuntu-latest
+    outputs:
+      env: ${{ steps.t.outputs.env }}
+      prefix: ${{ steps.t.outputs.prefix }}
+      version: ${{ steps.t.outputs.version }}
+    steps:
+      - id: t
+        shell: bash
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          if [[ "$TAG" == staging-v* ]]; then
+            echo "env=staging" >> "$GITHUB_OUTPUT"; echo "prefix=STAGING" >> "$GITHUB_OUTPUT"
+            echo "version=${TAG#staging-v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "env=production" >> "$GITHUB_OUTPUT"; echo "prefix=PRODUCTION" >> "$GITHUB_OUTPUT"
+            echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: target
     strategy:
       fail-fast: false
       matrix:
@@ -25,7 +47,24 @@ jobs:
             args: ''
             rust_targets: ''
     runs-on: ${{ matrix.platform }}
+    env:
+      APP_ENV: ${{ needs.target.outputs.env }}
+      # Every value comes from the <PREFIX>_* secrets for this tag's environment. Missing ones
+      # fail the next step instead of silently falling back to the other environment.
+      SUPABASE_URL: ${{ secrets[format('{0}_SUPABASE_URL', needs.target.outputs.prefix)] }}
+      SUPABASE_ANON_KEY: ${{ secrets[format('{0}_SUPABASE_ANON_KEY', needs.target.outputs.prefix)] }}
+      GOOGLE_CLIENT_ID: ${{ secrets[format('{0}_GOOGLE_CLIENT_ID', needs.target.outputs.prefix)] }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets[format('{0}_GOOGLE_CLIENT_SECRET', needs.target.outputs.prefix)] }}
+      TAURI_UPDATER_PUBKEY: ${{ vars[format('{0}_TAURI_UPDATER_PUBKEY', needs.target.outputs.prefix)] }}
     steps:
+      - name: Check this environment's secrets are set
+        shell: bash
+        run: |
+          for v in SUPABASE_URL SUPABASE_ANON_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET TAURI_UPDATER_PUBKEY; do
+            if [ -z "${!v}" ]; then
+              echo "::error::${{ needs.target.outputs.prefix }}_$v is not set (docs/RELEASING.md)"; exit 1
+            fi
+          done
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -41,43 +80,41 @@ jobs:
       - name: Check tag matches app version
         shell: bash
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
+          TAG="${{ needs.target.outputs.version }}"
           PKG=$(node -p "require('./package.json').version")
           CONF=$(node -p "require('./src-tauri/tauri.conf.json').version")
           if [ "$TAG" != "$PKG" ] || [ "$TAG" != "$CONF" ]; then
             echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json ($PKG) / tauri.conf.json ($CONF)"; exit 1
           fi
-      - name: Write release config (updater endpoint + public key)
+      - name: Write release config (updater endpoint + public key, staging app name)
         run: node scripts/write-release-config.mjs
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Signs the update bundles. The matching public key is vars.TAURI_UPDATER_PUBKEY.
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Signs the update bundles. The matching public key is vars.<PREFIX>_TAURI_UPDATER_PUBKEY.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets[format('{0}_TAURI_SIGNING_PRIVATE_KEY', needs.target.outputs.prefix)] }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets[format('{0}_TAURI_SIGNING_PRIVATE_KEY_PASSWORD', needs.target.outputs.prefix)] }}
           # Baked into the frontend. Anon key only.
-          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          VITE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          VITE_APP_ENV: ${{ needs.target.outputs.env }}
+          VITE_SUPABASE_URL: ${{ env.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ env.SUPABASE_ANON_KEY }}
+          VITE_GOOGLE_CLIENT_ID: ${{ env.GOOGLE_CLIENT_ID }}
+          VITE_GOOGLE_CLIENT_SECRET: ${{ env.GOOGLE_CLIENT_SECRET }}
           # macOS notarization / Windows code signing: see issue "macOS notarization & Windows code signing".
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: CUBE Desktop AI ${{ github.ref_name }}
+          releaseName: CUBE Desktop AI ${{ needs.target.outputs.env == 'staging' && 'Staging ' || '' }}v${{ needs.target.outputs.version }}
           releaseBody: See the assets below. Installed apps update themselves automatically.
           releaseDraft: true
-          # 0.x tags (the dry runs before v1.0) are marked as pre-releases on GitHub.
-          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
+          # Staging releases and 0.x tags are marked as pre-releases on GitHub.
+          prerelease: ${{ needs.target.outputs.env == 'staging' || startsWith(github.ref_name, 'v0.') }}
           uploadUpdaterJson: true
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
 
   publish:
     # The repo is private, so the updater reads from a public Supabase Storage bucket instead
     # of GitHub Releases. This mirrors the signed bundles + latest.json there.
-    needs: build
+    needs: [target, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -91,8 +128,8 @@ jobs:
       - name: Upload to Supabase Storage (app-releases)
         run: node scripts/publish-release-to-supabase.mjs release-assets
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ secrets[format('{0}_SUPABASE_URL', needs.target.outputs.prefix)] }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets[format('{0}_SUPABASE_SERVICE_ROLE_KEY', needs.target.outputs.prefix)] }}
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

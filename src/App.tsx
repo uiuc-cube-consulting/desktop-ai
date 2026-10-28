@@ -201,7 +201,13 @@ function Main() {
 
   let content: React.ReactNode;
   if (view.kind === 'settings') {
-    content = <SettingsPage chatModel={sync.chatModel} onShowTour={() => setTourOpen(true)} />;
+    content = (
+      <SettingsPage
+        chatModel={sync.chatModel}
+        picker={sync.picker}
+        onShowTour={() => setTourOpen(true)}
+      />
+    );
   } else if (view.kind === 'admin') {
     content = <AdminPage tab={view.tab} onTab={(tab) => setView({ kind: 'admin', tab })} />;
   } else if (view.kind === 'project') {

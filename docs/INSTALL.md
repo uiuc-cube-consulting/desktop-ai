@@ -92,4 +92,4 @@ New AI models download in the background when the execs switch to them, with a p
 | Answers are very slow | Close other heavy apps (browser tabs, video calls). On laptops with 8 GB of memory the app already uses a smaller model. |
 | You don't see your project | Ask an exec to add you to the project team. It shows up the next time you open the app. |
 
-More: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+More: [member FAQ](FAQ.md) · [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

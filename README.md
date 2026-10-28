@@ -14,6 +14,7 @@ CUBE consultants work under client NDAs, so they can't paste client material int
 
 This app runs the language model **locally on each laptop**: Qwen, through [Ollama](https://ollama.com). **Prompts and client documents are never sent to an AI provider.** Shared memory (project chats and notes) is stored in CUBE's own Supabase project, and the database itself decides who can see what, based on each person's role.
 
+Members: start with [what's private and what's shared](docs/WHATS_SHARED.md).
 For the exact list of what leaves the laptop, see [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## What it does

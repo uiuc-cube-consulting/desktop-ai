@@ -8,6 +8,8 @@ import { compareVersions } from './version';
 export interface AppConfig {
   chatModel: string;
   chatModelSmall: string;
+  /** Extra exec-approved chat models users may pick in Settings (#16). Optional key. */
+  chatModelsAllowed: string[];
   embedModel: string;
   embedDimensions: number;
   smallModelMaxRamGb: number;
@@ -20,6 +22,7 @@ export interface AppConfig {
 export const DEFAULT_CONFIG: AppConfig = {
   chatModel: 'qwen3:8b',
   chatModelSmall: 'qwen3:4b',
+  chatModelsAllowed: [],
   embedModel: 'nomic-embed-text',
   embedDimensions: 768,
   smallModelMaxRamGb: 16,
@@ -28,7 +31,9 @@ export const DEFAULT_CONFIG: AppConfig = {
   driveMaxFiles: 3,
 };
 
-const KEYS: Record<string, keyof AppConfig> = {
+type ScalarField = Exclude<keyof AppConfig, 'chatModelsAllowed'>;
+
+const KEYS: Record<string, ScalarField> = {
   chat_model: 'chatModel',
   chat_model_small: 'chatModelSmall',
   embed_model: 'embedModel',
@@ -43,10 +48,42 @@ const KEYS: Record<string, keyof AppConfig> = {
 // so a bad config row can't turn into a strange request.
 const MODEL_RE = /^[a-z0-9][a-z0-9._\-/]*(:[a-z0-9._-]+)?$/i;
 
+/** Cap so a bad row can't flood the Settings dropdown. */
+const MAX_ALLOWED_MODELS = 10;
+
+/**
+ * `chat_models_allowed` is a jsonb array of model tags. Invalid entries are dropped
+ * (same "ignore bad values" policy as the other keys); a non-array value is ignored.
+ */
+export function parseAllowedModels(value: unknown): string[] | null {
+  let v = value;
+  if (typeof v === 'string') {
+    try {
+      v = JSON.parse(v); // tolerate a JSON string stored in the jsonb column
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(v)) return null;
+  const out: string[] = [];
+  for (const item of v) {
+    if (typeof item !== 'string') continue;
+    const m = item.trim();
+    if (MODEL_RE.test(m) && !out.includes(m)) out.push(m);
+    if (out.length >= MAX_ALLOWED_MODELS) break;
+  }
+  return out;
+}
+
 /** Turn `app_config` rows into a validated AppConfig. Unknown keys and bad values are ignored. */
 export function parseConfig(rows: { key: string; value: unknown }[]): AppConfig {
-  const cfg: AppConfig = { ...DEFAULT_CONFIG };
+  const cfg: AppConfig = { ...DEFAULT_CONFIG, chatModelsAllowed: [] };
   for (const { key, value } of rows) {
+    if (key === 'chat_models_allowed') {
+      const list = parseAllowedModels(value);
+      if (list) cfg.chatModelsAllowed = list;
+      continue;
+    }
     const field = KEYS[key];
     if (!field) continue;
     const current = cfg[field];
@@ -61,6 +98,12 @@ export function parseConfig(rows: { key: string; value: unknown }[]): AppConfig 
     }
   }
   return cfg;
+}
+
+/** Every chat model users may pick: the two configured ones plus `chat_models_allowed`. */
+export function allowedChatModels(cfg: AppConfig): string[] {
+  const list = [cfg.chatModel, cfg.chatModelSmall, ...(cfg.chatModelsAllowed ?? [])];
+  return [...new Set(list.filter(Boolean))];
 }
 
 /** Machines under the RAM threshold get the small chat model. */
@@ -96,6 +139,7 @@ export async function loadConfig(
   }
   try {
     const cached = localStorage.getItem(CACHE_KEY);
+    // Older caches have no chatModelsAllowed; the DEFAULT_CONFIG spread fills it with [].
     if (cached) return { config: { ...DEFAULT_CONFIG, ...JSON.parse(cached) }, source: 'cached' };
   } catch {
     /* ignore */

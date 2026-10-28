@@ -91,7 +91,8 @@ function NoteEditor({
         rows={10}
         aria-label="Note body"
         placeholder={CATEGORIES.find((c) => c.value === d.category)?.hint || 'Markdown supported'}
-        className="font-mono text-ui"
+        // A fixed, larger area that scrolls inside, instead of growing with the note (#90).
+        className="h-80 max-h-none resize-y font-mono text-ui field-sizing-fixed"
         value={d.body}
         onChange={(e) => setD({ ...d, body: e.target.value })}
       />

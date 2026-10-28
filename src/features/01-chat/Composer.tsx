@@ -1,7 +1,19 @@
 import { ArrowUp, Lock, Slash, Square } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { Notice } from '@/components/ErrorState';
+import { PastedTextChip } from '@/components/PastedTextChip';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
+import {
+  ATTACHMENT_MAX_CHARS,
+  fitAttachments,
+  fitWarnings,
+  shouldAttach,
+  type PastedText,
+} from '@/lib/pastedText';
+import { useAutoGrow } from '@/lib/useAutoGrow';
 import { cn } from '@/lib/utils';
+import { DEFAULT_BUDGET } from '../02-rag/buildPrompt';
 import {
   TemplateForm,
   TemplateMenu,
@@ -22,14 +34,22 @@ export function Composer({
   disabled?: boolean;
   projectId: string | null;
   projectName: string | null;
-  onSend: (text: string) => void;
+  onSend: (text: string, attachments: PastedText[]) => void;
   onStop: () => void;
 }) {
   const [text, setText] = useState('');
+  const [attachments, setAttachments] = useState<PastedText[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [formFor, setFormFor] = useState<PromptTemplate | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
   const menuRef = useRef<TemplateMenuHandle>(null);
+  useAutoGrow(ref, text, 5);
+
+  // Only recomputed when attachments change, never per keystroke.
+  const pasteWarnings = useMemo(
+    () => fitWarnings(fitAttachments(attachments, DEFAULT_BUDGET.maxAttachmentChars)),
+    [attachments],
+  );
 
   // "/" at the very start of an empty box opens the template menu; the rest filters it.
   const slashQuery = text.startsWith('/') ? text.slice(1) : null;
@@ -37,9 +57,24 @@ export function Composer({
 
   const submit = () => {
     const t = text.trim();
-    if (!t || busy || disabled || slashQuery !== null) return;
-    onSend(t);
+    if ((!t && attachments.length === 0) || busy || disabled || slashQuery !== null) return;
+    onSend(t, attachments);
     setText('');
+    setAttachments([]);
+  };
+
+  // Big pastes never reach the textarea: inserting them is what froze the app (#90).
+  const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = e.clipboardData.getData('text/plain');
+    if (!shouldAttach(pasted)) return;
+    e.preventDefault();
+    if (pasted.length > ATTACHMENT_MAX_CHARS) {
+      toast.error('That paste is too long to attach', {
+        description: `Paste up to ${ATTACHMENT_MAX_CHARS.toLocaleString('en-US')} characters at a time.`,
+      });
+      return;
+    }
+    setAttachments((a) => [...a, { kind: 'pasted_text', text: pasted }]);
   };
 
   const pick = (t: PromptTemplate) => {
@@ -77,11 +112,31 @@ export function Composer({
             disabled && 'opacity-60',
           )}
         >
+          {attachments.length > 0 && (
+            <div className="space-y-2 px-3 pt-3">
+              <div className="flex flex-wrap gap-1.5">
+                {attachments.map((a, i) => (
+                  <PastedTextChip
+                    // Attachments are only added or removed, never reordered in place.
+                    key={`${i}-${a.text.length}`}
+                    text={a.text}
+                    index={attachments.length > 1 ? i + 1 : undefined}
+                    onRemove={() => setAttachments((all) => all.filter((_, j) => j !== i))}
+                  />
+                ))}
+              </div>
+              {pasteWarnings.map((w) => (
+                <Notice key={w} tone="warning">
+                  {w}
+                </Notice>
+              ))}
+            </div>
+          )}
           <textarea
             ref={ref}
-            rows={Math.min(8, Math.max(2, text.split('\n').length))}
+            rows={2}
             aria-label="Message"
-            className="block w-full resize-none bg-transparent px-4 pt-3 pb-1 text-sm leading-relaxed outline-none placeholder:text-muted focus-visible:outline-none"
+            className="block w-full resize-none overflow-y-hidden bg-transparent px-4 pt-3 pb-1 text-sm leading-relaxed outline-none placeholder:text-muted focus-visible:outline-none"
             placeholder={
               disabled
                 ? 'Read only'
@@ -92,6 +147,7 @@ export function Composer({
             value={text}
             disabled={disabled}
             onChange={(e) => setText(e.target.value)}
+            onPaste={onPaste}
             onKeyDown={(e) => {
               if (showMenu && (slashQuery !== null || !text) && menuRef.current?.onKey(e.key)) {
                 e.preventDefault();
@@ -128,7 +184,9 @@ export function Composer({
                   variant="primary"
                   size="icon-sm"
                   aria-label="Send"
-                  disabled={disabled || !text.trim() || slashQuery !== null}
+                  disabled={
+                    disabled || (!text.trim() && attachments.length === 0) || slashQuery !== null
+                  }
                   onClick={submit}
                 >
                   <ArrowUp />

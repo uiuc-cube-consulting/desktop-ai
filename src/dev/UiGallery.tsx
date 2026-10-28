@@ -21,6 +21,9 @@ import { ErrorState, Notice } from '@/components/ErrorState';
 import { Logo, LogoMark } from '@/components/Logo';
 import { Markdown } from '@/components/Markdown';
 import { PageHeader } from '@/components/PageHeader';
+import { PastedTextChip } from '@/components/PastedTextChip';
+import { fitAttachments, fitWarnings } from '@/lib/pastedText';
+import { DEFAULT_BUDGET } from '@/features/02-rag/buildPrompt';
 import { ProjectScopeHeader } from '@/components/ProjectScopeHeader';
 import { ReadOnlyBanner } from '@/components/ReadOnlyBanner';
 import { RoleBadge } from '@/components/RoleBadge';
@@ -150,6 +153,16 @@ Next steps:
 revenue = households * capture_rate * annual_spend
 \`\`\``;
 
+// Fake meeting notes for the pasted-text chip.
+const PASTED_NOTES = Array.from(
+  { length: 143 },
+  (_, i) => `${i + 1}. Weekly sync: site shortlist, rent ranges and foot-traffic counts (fake).`,
+).join('\n');
+const PASTED_LONG = Array.from(
+  { length: 1_200 },
+  (_, i) => `${i + 1}. Interview transcript line (fake).`,
+).join('\n');
+
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section id={id} className="scroll-mt-16 border-t border-border py-8">
@@ -190,6 +203,7 @@ const NAV = [
   ['type', 'Type'],
   ['buttons', 'Buttons'],
   ['forms', 'Forms'],
+  ['pasted', 'Pasted text'],
   ['badges', 'Badges'],
   ['status', 'Status pill'],
   ['headers', 'Headers & banners'],
@@ -312,6 +326,36 @@ export function UiGallery() {
                   <SelectItem value="contacts">Contacts</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+          </Section>
+
+          <Section id="pasted" title="Pasted text (PastedTextChip)">
+            <p className="max-w-2xl text-ui text-muted">
+              A paste over 20 lines or 2,000 characters becomes a chip above the message box instead
+              of going into it. Click to preview, × to remove. Chat history shows the same chip
+              without ×.
+            </p>
+            <Row label="In the composer">
+              <PastedTextChip text={PASTED_NOTES} onRemove={() => toast('Removed')} />
+            </Row>
+            <Row label="Several">
+              <PastedTextChip text={PASTED_NOTES} index={1} onRemove={() => toast('Removed')} />
+              <PastedTextChip text={PASTED_LONG} index={2} onRemove={() => toast('Removed')} />
+            </Row>
+            <Row label="In chat history">
+              <PastedTextChip text={PASTED_NOTES} />
+            </Row>
+            <div className="max-w-xl">
+              {fitWarnings(
+                fitAttachments(
+                  [{ kind: 'pasted_text', text: PASTED_LONG }],
+                  DEFAULT_BUDGET.maxAttachmentChars,
+                ),
+              ).map((w) => (
+                <Notice key={w} tone="warning">
+                  {w}
+                </Notice>
+              ))}
             </div>
           </Section>
 

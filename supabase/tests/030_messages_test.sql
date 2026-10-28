@@ -74,5 +74,27 @@ select results_eq($$ with u as (update public.messages set content = 'fixed typo
   $$ values (2) $$, 'owner can edit own messages');
 reset role;
 
+-- Pasted-text attachments (#90): stored on the message, same visibility as the message.
+select col_default_is('public', 'messages', 'attachments', '[]'::jsonb, 'attachments default to an empty list');
+
+select pg_temp.login(:c1_acme);
+select lives_ok($$ insert into public.messages (chat_id, role, content, attachments) values ('e0000000-0000-0000-0000-000000000001', 'user', 'notes attached', '[{"kind": "pasted_text", "text": "Action: call Jordan"}]') $$,
+  'owner can save pasted text with a message');
+select throws_ok($$ insert into public.messages (chat_id, role, content, attachments) values ('e0000000-0000-0000-0000-000000000001', 'user', 'bad', '{"kind": "pasted_text"}') $$,
+  '23514', null, 'attachments must be a list');
+select throws_ok($$ insert into public.messages (chat_id, role, content, attachments) values ('e0000000-0000-0000-0000-000000000001', 'user', 'huge', jsonb_build_array(jsonb_build_object('kind', 'pasted_text', 'text', repeat('x', 4000001)))) $$,
+  '23514', null, 'attachments are size-capped');
+reset role;
+
+select pg_temp.login(:c2_acme);
+select is((select attachments->0->>'text' from public.messages where chat_id = :chat_acme and content = 'notes attached'),
+  'Action: call Jordan', 'teammate sees pasted text in a project chat');
+reset role;
+
+select pg_temp.login(:c1_bright);
+select is((select count(*)::int from public.messages where content = 'notes attached'), 0,
+  'another project cannot see the pasted text');
+reset role;
+
 select * from finish();
 rollback;

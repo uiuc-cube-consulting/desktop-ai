@@ -13,7 +13,7 @@ Use this page to check CUBE Desktop AI against a client NDA. It lists every netw
 | Destination | What's sent | What's never sent |
 |---|---|---|
 | **Ollama on `localhost:11434`** (your laptop) | Prompts, retrieved context, Drive text, text to embed | Nothing leaves the machine |
-| **CUBE's Supabase** (`*.supabase.co`) | Your sign-in token. Chat titles and messages. Manual project notes. **Embeddings (vectors) and the text of chat/note chunks.** The question's **vector** for search (not its text). Citation metadata (Drive file name, ID and link, plus a ~240-character snippet). | Drive file contents (beyond that snippet), Drive files themselves, your Google tokens |
+| **CUBE's Supabase** (`*.supabase.co`) | Your sign-in token. Chat titles and messages, including text pasted into a message (shown as a "Pasted text" chip). Manual project notes. **Embeddings (vectors) and the text of chat/note chunks.** The question's **vector** for search (not its text). Citation metadata (Drive file name, ID and link, plus a ~240-character snippet). | Drive file contents (beyond that snippet), Drive files themselves, your Google tokens |
 | **Google OAuth** (`accounts.google.com`, `oauth2.googleapis.com`) | Standard sign-in and token refresh | Prompts, chats |
 | **Google Drive API** (`www.googleapis.com`) | Keyword search queries (2–3 short phrases the local model writes from your question), file IDs to export | Your full question, chats |
 | **Update server** (public Supabase Storage bucket) | A request for `latest.json` and the update file | Anything about you or your data |
@@ -25,7 +25,7 @@ When an answer cites a Drive file, the source card (file name, link and a short 
 
 ### On assistant answers
 
-Assistant answers are saved like any other message. If an answer summarizes a Drive document, that summary is now in Supabase, visible to the project team. This is intended (it's how the team builds shared knowledge), but consultants should treat chats like any other shared project document.
+Assistant answers are saved like any other message. If an answer summarizes a Drive document, that summary is now in Supabase, visible to the project team. This is intended (it's how the team builds shared knowledge), but consultants should treat chats like any other shared project document. The same goes for long text pasted into the message box (e.g. meeting notes): it's saved with the message and visible to the project team. It isn't embedded for search.
 
 ## What stays only on the laptop
 

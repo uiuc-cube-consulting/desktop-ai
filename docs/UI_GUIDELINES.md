@@ -106,6 +106,7 @@ Import primitives from `@/components/ui/*` and app pieces from `@/components/*`.
 | `PageHeader` | Top of any other page: eyebrow, title, badges, actions, tabs. |
 | `ReadOnlyBanner` | Under a header whenever the user can see but not change something. |
 | `SourceCard`, `CitationMarker`, `Markdown` | Answers and their sources. `Markdown` already renders citations, tables and code blocks with a copy button. |
+| `PastedTextChip` | Long pasted text, collapsed to "Pasted text · N lines". Click to preview; pass `onRemove` for the × in the composer. |
 | `EmptyState` | "Nothing here yet". Say what goes here and offer the next step. |
 | `ErrorState` / `Notice` | Problems. `ErrorState` has a title, an explanation and **a next action**. `Notice` is the one-line form. Tones: info, warning, error, success, offline. Run raw errors through `describeError()` (`src/lib/format.ts`). |
 | `Logo`, `LogoMark` | The CUBE wordmark. |

@@ -1,7 +1,8 @@
 // Turn retrieved context + chat history into the messages we send to Ollama.
-import type { ChatMessage } from '@/lib/ollama';
+import { DEFAULT_NUM_CTX, type ChatMessage } from '@/lib/ollama';
 import { SYSTEM_PROMPT } from '@/lib/prompts/system';
 import type { RetrievedContext, Source } from '@/lib/types';
+import { fitAttachments, formatAttachments, type PastedText } from '@/lib/pastedText';
 
 export interface PromptBudget {
   /** Rough character budget for all sources together (~4 chars per token). */
@@ -10,12 +11,29 @@ export interface PromptBudget {
   maxCharsPerSource: number;
   /** How many previous messages to keep. */
   maxHistoryMessages: number;
+  /** Pasted text attached to the question, all attachments together. */
+  maxAttachmentChars: number;
 }
 
+/** Rough characters per token, used for every budget here. */
+const CHARS_PER_TOKEN = 4;
+/** Room kept for recent history and for the answer itself (~1.5k tokens each). */
+const HISTORY_RESERVE_CHARS = 6_000;
+const ANSWER_RESERVE_CHARS = 6_000;
+const MAX_SOURCE_CHARS = 14_000; // ~3.5k tokens of an 8k context window
+
 export const DEFAULT_BUDGET: PromptBudget = {
-  maxSourceChars: 14_000, // ~3.5k tokens of an 8k context window
+  maxSourceChars: MAX_SOURCE_CHARS,
   maxCharsPerSource: 4_000,
   maxHistoryMessages: 10,
+  // Whatever the context window has left once the full source budget is reserved, so pasted
+  // text never pushes retrieved sources out (Ollama would silently drop the start instead).
+  maxAttachmentChars:
+    DEFAULT_NUM_CTX * CHARS_PER_TOKEN -
+    SYSTEM_PROMPT.length -
+    MAX_SOURCE_CHARS -
+    HISTORY_RESERVE_CHARS -
+    ANSWER_RESERVE_CHARS,
 };
 
 /**
@@ -99,6 +117,8 @@ export function buildMessages(opts: {
   projectName?: string | null;
   /** projectId → name. Used only in cross-project chats (no `projectName`). */
   projectNames?: ReadonlyMap<string, string>;
+  /** Pasted text sent with this question (#90). */
+  attachments?: PastedText[];
   budget?: PromptBudget;
 }): ChatMessage[] {
   const budget = opts.budget ?? DEFAULT_BUDGET;
@@ -107,12 +127,16 @@ export function buildMessages(opts: {
     ? `This chat belongs to the project "${opts.projectName}".`
     : "This is a cross-project chat; sources come from several different client projects, and each source label says which project it is from. When you use a source, name its project. Never attribute one project's facts, numbers or recommendations to another project.";
   const projectNames = opts.projectName ? undefined : opts.projectNames;
+  const pasted = opts.attachments?.length
+    ? `${formatAttachments(fitAttachments(opts.attachments, budget.maxAttachmentChars))}\n\n`
+    : '';
+  const question = opts.question || 'Use the pasted text above.';
   return [
     { role: 'system', content: `${SYSTEM_PROMPT}\n\n${scopeLine}` },
     ...history,
     {
       role: 'user',
-      content: `${formatSources(opts.contexts, projectNames)}\n\nQuestion: ${opts.question}`,
+      content: `${formatSources(opts.contexts, projectNames)}\n\n${pasted}Question: ${question}`,
     },
   ];
 }

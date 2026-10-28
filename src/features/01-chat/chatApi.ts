@@ -2,9 +2,21 @@
 import { supabase, type Tables } from '@/lib/supabase';
 import type { Json } from '@/lib/database.types';
 import type { Source } from '@/lib/types';
+import { parseAttachments, type PastedText } from '@/lib/pastedText';
 
 export type Chat = Tables<'chats'>;
-export type Message = Omit<Tables<'messages'>, 'sources'> & { sources: Source[] };
+export type Message = Omit<Tables<'messages'>, 'sources' | 'attachments'> & {
+  sources: Source[];
+  attachments: PastedText[];
+};
+
+function toMessage(r: Tables<'messages'>): Message {
+  return {
+    ...r,
+    sources: (r.sources ?? []) as unknown as Source[],
+    attachments: parseAttachments(r.attachments),
+  };
+}
 
 const SIDEBAR_LIMIT = 500;
 
@@ -59,14 +71,14 @@ export async function listMessages(chatId: string): Promise<Message[]> {
       .eq('chat_id', chatId)
       .order('created_at', { ascending: true }),
   );
-  return rows.map((r) => ({ ...r, sources: (r.sources ?? []) as unknown as Source[] }));
+  return rows.map(toMessage);
 }
 
 export async function addMessage(
   chatId: string,
   role: 'user' | 'assistant',
   content: string,
-  extra: { sources?: Source[]; model?: string } = {},
+  extra: { sources?: Source[]; model?: string; attachments?: PastedText[] } = {},
 ): Promise<Message> {
   const row = check(
     await supabase
@@ -77,11 +89,12 @@ export async function addMessage(
         content,
         sources: (extra.sources ?? []) as unknown as NonNullable<Json>,
         model: extra.model ?? null,
+        attachments: (extra.attachments ?? []) as unknown as NonNullable<Json>,
       })
       .select()
       .single(),
   );
-  return { ...row, sources: (row.sources ?? []) as unknown as Source[] };
+  return toMessage(row);
 }
 
 export async function deleteMessage(id: string): Promise<void> {

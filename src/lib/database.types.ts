@@ -154,6 +154,7 @@ export type Database = {
       };
       messages: {
         Row: {
+          attachments: NonNullable<Json>;
           chat_id: string;
           content: string;
           created_at: string;
@@ -164,6 +165,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          attachments?: NonNullable<Json>;
           chat_id: string;
           content: string;
           created_at?: string;
@@ -173,6 +175,7 @@ export type Database = {
           sources?: NonNullable<Json>;
         };
         Update: {
+          attachments?: NonNullable<Json>;
           chat_id?: string;
           content?: string;
           created_at?: string;

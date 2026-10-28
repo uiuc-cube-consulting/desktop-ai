@@ -106,6 +106,11 @@ describe('stripInvalidCitations', () => {
       'see [1](http://x) and [5]: def',
     );
   });
+  it('normalizes grouped citations and drops invalid source numbers', () => {
+    expect(stripInvalidCitations('A [1, 9]. B [2, 1]. C [8, 7].', 2)).toBe(
+      'A [1]. B [2][1]. C .',
+    );
+  });
 });
 
 describe('no-sources prompt', () => {

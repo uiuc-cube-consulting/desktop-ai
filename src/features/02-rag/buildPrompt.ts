@@ -123,9 +123,13 @@ export function buildMessages(opts: {
  * source that doesn't exist.
  */
 export function stripInvalidCitations(answer: string, sourceCount: number): string {
-  return answer.replace(/\[(\d{1,3})\](?![(:])/g, (whole, n: string) => {
-    const i = Number(n);
-    return i >= 1 && i <= sourceCount ? whole : '';
+  return answer.replace(/\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\](?![(:])/g, (_whole, numbers: string) => {
+    return numbers
+      .split(",")
+      .map((n) => Number(n.trim()))
+      .filter((i) => i >= 1 && i <= sourceCount)
+      .map((i) => `[${i}]`)
+      .join("");
   });
 }
 

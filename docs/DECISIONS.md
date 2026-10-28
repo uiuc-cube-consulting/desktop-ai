@@ -245,3 +245,9 @@ The redesign was meant to be visual only. These are the places where something v
 **Decision:** `ChatView` passes a `projectId → name` map (from `useSession().projects`) down to `SourceCards` only when the chat has no single project. `sourceProjectName()` returns a name for chat and note sources and nothing for Drive sources.
 **Why:** In a single-project chat every card would carry the same project name, which is clutter. Chat and note sources carry a `projectId`; Drive sources don't, and cross-project chats don't search Drive anyway (see "Retrieval scope"). The names are already in the session, so there are no extra queries.
 **Alternatives:** always showing the project name (noisy); adding `projectId` to Drive sources (not needed while Drive isn't searched in cross-project chats; revisit if that changes).
+
+## 2026-10-28: Coming back to the app keeps your place; the last page reopens after a restart
+
+**Decision:** `SessionProvider` only treats `SIGNED_IN` as a sign-in when the user changes (`authEventAction()` in `src/lib/session.tsx`). A repeat for the same user just updates the session, and `USER_UPDATED` for the same user reloads in the background. The full-screen "Loading your projects…" state now only appears on the first load or a change of user. The last page (chat, project + tab, settings, admin tab) is saved per user in `localStorage` (`src/lib/lastView.ts`) and reopened on start, falling back to Home if it's gone.
+**Why:** auth-js re-emits `SIGNED_IN` every time the window becomes visible again (`GoTrueClient._recoverAndRefresh`). That triggered a foreground reload, which unmounted `Main` and dropped you on Home with your unsent text gone (#88). Only ids are stored, so nothing sensitive goes to `localStorage`.
+**Also:** component tests now run in jsdom with Testing Library (`*.test.tsx`, opted in with `// @vitest-environment jsdom`). Everything else stays in the node environment.

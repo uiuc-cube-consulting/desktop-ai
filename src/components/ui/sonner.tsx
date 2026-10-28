@@ -20,7 +20,13 @@ const Toaster = (props: ToasterProps) => (
       error: <OctagonXIcon className="size-4 text-danger" />,
       loading: <Loader2Icon className="size-4 animate-spin" />,
     }}
-    toastOptions={{ classNames: { toast: 'font-sans text-ui shadow-pop' } }}
+    toastOptions={{
+      classNames: {
+        toast: 'font-sans text-ui shadow-pop',
+        // A long error message scrolls inside the toast instead of running off-screen.
+        content: 'min-w-0 max-h-[40vh] overflow-y-auto',
+      },
+    }}
     style={
       {
         '--normal-bg': 'var(--surface)',

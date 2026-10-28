@@ -37,6 +37,12 @@ function DialogOverlay({
   );
 }
 
+/**
+ * Never taller than 80% of the window: the header and footer stay put and everything between
+ * them scrolls. Put long content in `DialogBody`; any other child also shrinks and scrolls
+ * rather than pushing the dialog off-screen. A `<form>` wrapping header, fields and footer
+ * is laid out as if it weren't there, so its footer stays fixed too.
+ */
 function DialogContent({
   className,
   children,
@@ -51,7 +57,14 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-surface p-5 shadow-pop duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg',
+          'fixed top-[50%] left-[50%] z-50 flex max-h-[80vh] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-4 overflow-hidden rounded-lg border bg-surface p-5 shadow-pop duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg',
+          // A form around the dialog's parts takes no box, so header/body/footer are flex items.
+          '[&>form]:contents',
+          // Anything that isn't the header, footer or close button may shrink and scroll.
+          '[&>:not([data-slot=dialog-header],[data-slot=dialog-footer],[data-slot=dialog-close],form)]:min-h-0',
+          '[&>:not([data-slot=dialog-header],[data-slot=dialog-footer],[data-slot=dialog-close],form)]:overflow-y-auto',
+          '[&>form>:not([data-slot=dialog-header],[data-slot=dialog-footer])]:min-h-0',
+          '[&>form>:not([data-slot=dialog-header],[data-slot=dialog-footer])]:overflow-y-auto',
           className,
         )}
         {...props}
@@ -75,7 +88,27 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
+      // Room for the close button; a very long title or description scrolls on its own.
+      className={cn(
+        'flex max-h-[30vh] shrink-0 flex-col gap-2 overflow-y-auto pr-6 text-center sm:text-left',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * The scrolling middle of a dialog, between `DialogHeader` and `DialogFooter`. Use it for
+ * anything that can be long: pasted text, lists, forms with text areas.
+ */
+function DialogBody({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="dialog-body"
+      tabIndex={-1}
+      // The extra padding keeps focus rings of fields at the edges from being clipped.
+      className={cn('-mx-5 -my-1 min-h-0 flex-1 overflow-y-auto px-5 py-1 outline-none', className)}
       {...props}
     />
   );
@@ -92,7 +125,7 @@ function DialogFooter({
   return (
     <div
       data-slot="dialog-footer"
-      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
+      className={cn('flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
       {...props}
     >
       {children}
@@ -130,6 +163,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

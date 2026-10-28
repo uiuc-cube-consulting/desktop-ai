@@ -58,6 +58,7 @@ Sign in with a seeded user, for example `c1.acme@cube.test` (consultant) or `pm.
 ```bash
 npm run typecheck && npm run lint && npm test   # TypeScript checks + unit tests
 npm run test:db                                 # RLS tests (pgTAP), needs `supabase start`
+npm run test:e2e                                # layout checks in WebKit + Chromium (Playwright)
 ```
 
 ## Project structure

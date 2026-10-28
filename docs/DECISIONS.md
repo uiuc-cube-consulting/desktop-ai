@@ -258,3 +258,16 @@ The redesign was meant to be visual only. These are the places where something v
 **Why:** Inserting ~390 KB into a `<textarea>` took ~20 s in the browser's own editing code (React's render was ~76 ms), so the only real fix is not inserting it. A separate column keeps `content` short, so chat search, titles, the chat index and history sent to the model aren't flooded.
 **Context budget:** pasted text gets what's left of the 8k-token window after reserving the full source budget, history and the answer (`DEFAULT_BUDGET.maxAttachmentChars`, about 4.8k characters). It's cut at whole lines, and the user is told before sending ("the first N of M lines will be used") and again next to the answer. The model is told too.
 **Not done:** pasted text isn't embedded for search, and earlier messages' attachments aren't re-sent as history (they'd crowd out sources). If follow-up questions about a paste turn out to be common, revisit both.
+
+## 2026-10-28: Long text never escapes the window; the rules live in shared components
+
+**Decision:** The limits live in the shared pieces, so new screens get them without doing anything:
+- `DialogContent` is at most 80% of the window tall. The header and footer stay put and `DialogBody` scrolls. Any other child shrinks and scrolls too, and a `<form>` wrapping the parts is `display: contents`, so its footer stays fixed.
+- `Textarea` grows to 5 lines and then scrolls, measured in JS (`useAutoGrow`) as well as `field-sizing`, because not every WebView we ship on has `field-sizing`. The notes editor opts out (`autoGrow={false}`) for its fixed `h-80` area.
+- `MessageBubble`, quotes in `Markdown` and Project info notes collapse behind "Show more" (`CollapsibleText`). Code blocks scroll inside a 60vh cap, and wide tables scroll sideways. `PageHeader` descriptions clamp to 2 lines. `ErrorState` descriptions and toasts scroll inside a cap.
+- `body` has `overflow-wrap: anywhere`, so long URLs, file names and emails wrap instead of widening a column. Text cut off with `truncate` or `line-clamp` gets its full text as a hover title automatically (`src/lib/truncationTitles.ts`).
+- `#root` is `position: relative; overflow: hidden`. The window itself never scrolls; only the panes inside it do.
+
+**Why:** At 1280×800 with a 2,000-line transcript, a long project description pushed the Project page's tabs and notes out of reach. A long URL in an answer or note widened the chat to ~2,400px and pushed the notes column off the left edge, and a 2,000-line message or quote rendered at full length. Radix Select's hidden `<select>` near the bottom of a long Admin page made the whole app scroll by a few pixels. Fixing each screen separately would miss the next one.
+**Why `anywhere` and not `break-word`:** only `anywhere` lowers an element's min-content width, which is what lets flex and grid items shrink below the longest word instead of stretching their container.
+**Checked by:** `e2e/long-content.spec.ts` (Playwright, WebKit for macOS and Chromium for Windows' WebView2). It loads the gallery's "Long content" section at 1280×800 and fails if anything widens the page, hides text with no way to reach it, or if a dialog, text area or toast doesn't fit and scroll. `npm run test:e2e`, and a CI job.

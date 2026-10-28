@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/command';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -146,7 +147,6 @@ export function TemplateForm({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <form
-          className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
             onInsert(fillTemplate(template.body, values));
@@ -159,25 +159,27 @@ export function TemplateForm({
                 'Fill in the blanks. You can edit the message before sending.'}
             </DialogDescription>
           </DialogHeader>
-          {fields.map((f, i) => (
-            <label key={f} className="grid gap-1.5">
-              <span className="text-ui font-semibold">{placeholderLabel(f)}</span>
-              {isLongField(f) ? (
-                <Textarea
-                  autoFocus={i === 0}
-                  rows={5}
-                  value={values[f] ?? ''}
-                  onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))}
-                />
-              ) : (
-                <Input
-                  autoFocus={i === 0}
-                  value={values[f] ?? ''}
-                  onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))}
-                />
-              )}
-            </label>
-          ))}
+          <DialogBody className="grid gap-4">
+            {fields.map((f, i) => (
+              <label key={f} className="grid gap-1.5">
+                <span className="text-ui font-semibold">{placeholderLabel(f)}</span>
+                {isLongField(f) ? (
+                  <Textarea
+                    autoFocus={i === 0}
+                    rows={5}
+                    value={values[f] ?? ''}
+                    onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))}
+                  />
+                ) : (
+                  <Input
+                    autoFocus={i === 0}
+                    value={values[f] ?? ''}
+                    onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))}
+                  />
+                )}
+              </label>
+            ))}
+          </DialogBody>
           <DialogFooter>
             <Button onClick={onClose}>Cancel</Button>
             <Button type="submit" variant="primary">

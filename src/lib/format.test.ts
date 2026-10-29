@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeError, initials, relativeTime } from './format';
+import { describeError, describeSignInError, initials, relativeTime } from './format';
 
 describe('relativeTime', () => {
   const now = new Date('2026-10-11T15:00:00');
@@ -38,5 +38,33 @@ describe('describeError', () => {
     const d = describeError('new row violates row-level security policy');
     expect(d.kind).toBe('other');
     expect(d.description).toContain('row-level security');
+  });
+});
+
+describe('describeSignInError', () => {
+  it.each(['Load failed', 'TypeError: Failed to fetch', 'NetworkError when attempting to fetch'])(
+    'explains "%s" as the database being unreachable',
+    (raw) => {
+      const local = describeSignInError(raw, { local: true });
+      expect(local.title).toBe('Can’t reach the local database');
+      expect(local.description).toContain('supabase start');
+      expect(describeSignInError(raw, { local: false }).title).toBe('Can’t reach CUBE’s database');
+    },
+  );
+  it('explains wrong credentials, with the local fixes only for local', () => {
+    const local = describeSignInError('Invalid login credentials', { local: true });
+    expect(local.title).toBe('Wrong email or password');
+    expect(local.description).toContain('Caps Lock');
+    expect(local.description).toContain('supabase db reset');
+    const hosted = describeSignInError('Invalid login credentials', { local: false });
+    expect(hosted.description).not.toContain('supabase');
+  });
+  it('passes anything else through', () => {
+    expect(
+      describeSignInError('This Google account is not on the CUBE allowlist.', { local: false }),
+    ).toEqual({
+      title: 'Sign-in didn’t work',
+      description: 'This Google account is not on the CUBE allowlist.',
+    });
   });
 });

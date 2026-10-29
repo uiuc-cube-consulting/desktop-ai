@@ -12,7 +12,8 @@ import {
   SignInCancelledError,
   signInWithGoogleInteractive,
 } from '@/lib/auth/google';
-import { devLoginEnabled } from '@/lib/env';
+import { devLoginEnabled, isLocalUrl } from '@/lib/env';
+import { describeSignInError } from '@/lib/format';
 import { isTauri } from '@/lib/http';
 import { oauthLoopback } from '@/lib/native';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
@@ -147,7 +148,11 @@ export function SignIn() {
           </Button>
         </form>
       )}
-      {error && <ErrorState title="Sign-in didn’t work" description={error} />}
+      {error && (
+        <ErrorState
+          {...describeSignInError(error, { local: isLocalUrl(import.meta.env.VITE_SUPABASE_URL) })}
+        />
+      )}
     </div>
   );
 }

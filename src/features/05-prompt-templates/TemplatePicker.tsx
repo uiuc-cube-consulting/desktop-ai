@@ -156,7 +156,8 @@ export function TemplateForm({
             <DialogTitle>{template.title}</DialogTitle>
             <DialogDescription>
               {template.description ||
-                'Fill in the blanks. You can edit the message before sending.'}
+                'Fill in the blanks. You can edit the message before sending.'}{' '}
+              Leave a field blank if it doesn’t apply.
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="grid gap-4">

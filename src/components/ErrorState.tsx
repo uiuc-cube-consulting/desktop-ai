@@ -63,7 +63,10 @@ export function ErrorState({
       <div className="min-w-0 flex-1">
         <div className="text-ui font-semibold text-fg">{title}</div>
         {description && (
-          <div className="mt-0.5 text-ui leading-relaxed break-words text-fg/80">{description}</div>
+          // Raw error text can be very long: it scrolls instead of pushing the page down.
+          <div className="mt-0.5 max-h-40 overflow-y-auto text-ui leading-relaxed break-words text-fg/80">
+            {description}
+          </div>
         )}
       </div>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}

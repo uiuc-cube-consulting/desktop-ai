@@ -11,6 +11,8 @@ export default tseslint.config(
       'src-tauri/gen',
       'node_modules',
       'src/lib/database.types.ts',
+      'test-results',
+      'playwright-report',
     ],
   },
   {

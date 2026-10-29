@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm';
 import { isTauri } from '@/lib/http';
 import { cn } from '@/lib/utils';
 import { CitationMarker } from './CitationMarker';
+import { CollapsibleText } from './CollapsibleText';
 
 /**
  * Turn [1] (and grouped [1, 3]) into links we can intercept, so citations render as
@@ -54,7 +55,8 @@ function CodeBlock({ children }: { children: ReactNode }) {
         {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
         {copied ? 'Copied' : 'Copy'}
       </button>
-      <pre className="m-0!">{children}</pre>
+      {/* Long code scrolls inside the block (both ways) instead of growing the answer. */}
+      <pre className="m-0! max-h-[60vh] overflow-auto">{children}</pre>
     </div>
   );
 }
@@ -89,6 +91,18 @@ export function Markdown({
         remarkPlugins={[remarkGfm]}
         components={{
           pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+          // A pasted transcript quoted back can be thousands of lines: collapse it.
+          blockquote: ({ children }) => (
+            <CollapsibleText as="blockquote" lines={10} toggleClassName="-mt-2 mb-3">
+              {children}
+            </CollapsibleText>
+          ),
+          // Wide tables scroll sideways inside the answer instead of widening the chat.
+          table: ({ children }) => (
+            <div className="overflow-x-auto">
+              <table>{children}</table>
+            </div>
+          ),
           a: ({ href, children }) => {
             if (href?.startsWith('#cite-')) {
               const n = Number(href.slice(6));

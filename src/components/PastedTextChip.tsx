@@ -2,6 +2,7 @@ import { FileText, X } from 'lucide-react';
 import { useState } from 'react';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -68,9 +69,14 @@ export function PastedTextChip({
                 {lineLabel} · {text.length.toLocaleString('en-US')} characters
               </DialogDescription>
             </DialogHeader>
-            <pre className="max-h-[60vh] overflow-auto rounded-md border border-border bg-subtle p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
-              {text}
-            </pre>
+            {/* The dialog caps its height; this box fills the rest and scrolls. */}
+            <DialogBody
+              tabIndex={0}
+              aria-label={`${title} contents`}
+              className="m-0 rounded-md border border-border bg-subtle px-3 py-3 focus-visible:ring-2 focus-visible:ring-ring/60"
+            >
+              <pre className="font-mono text-xs leading-relaxed whitespace-pre-wrap">{text}</pre>
+            </DialogBody>
           </DialogContent>
         </Dialog>
       )}

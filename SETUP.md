@@ -104,6 +104,7 @@ npm run typecheck
 npm run lint
 npm test            # Vitest: no network, Ollama and Drive are mocked
 npm run test:db     # pgTAP RLS tests against the local database
+npm run test:e2e    # Playwright: long content fits a 1280×800 window (first run: npx playwright install webkit chromium)
 ```
 
 After changing a migration: `supabase db reset` (re-applies everything + seed), then `npm run db:types` to regenerate `src/lib/database.types.ts`, and commit both.

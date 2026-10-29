@@ -205,13 +205,16 @@ These are the defaults in `app_config` ([`supabase/migrations/20261011000006_def
 npm run tauri dev
 ```
 
-The **first** run compiles the Rust side, which takes 3–10 minutes. After that it starts in seconds, and the window reloads by itself when you change code.
+The **first** run downloads and compiles the Rust side, which takes 1–10 minutes depending on the laptop. After that it starts in seconds, and the window reloads by itself when you change code. On macOS the app may ask for access to your keychain (where it keeps your sign-in): click **Always Allow**.
 
 What you should see:
 1. The **Set up CUBE Desktop AI** window: "Check this computer" and "Ollama runs the model locally" turn green.
-2. Under **Sign in**, a dashed **Developer sign-in** box. Enter a [test account](#test-logins-local-only) (for example `c1.acme@cube.test` / `password123`) and click **Sign in**. Don't use "Sign in with Google" locally.
+2. Under **Sign in**, a dashed **Developer sign-in** box. The first time, sign in as the Acme PM: `pm.acme@cube.test` / `password123` (select and retype the pre-filled boxes), and click **Sign in**. Don't use "Sign in with Google" locally.
 3. The models are checked (or downloaded), then **Start using CUBE AI**, a short tour, and the app with your projects in the sidebar.
-4. Ask something in a project, for example "How many stores does Acme want to open, and by when?". You get an answer citing the project notes, with numbered source cards.
+4. Open **Acme Retail Expansion → Project info** once. This indexes the seeded notes so the assistant can find them. (Notes written in the app are indexed when they're saved; the seeded ones only get indexed when a PM, SC or exec opens this tab.)
+5. Start a chat in Acme and ask "How many stores does Acme want to open, and by when?". You get "5 stores in Champaign-Urbana by 2028", citing the **Engagement overview** note as a numbered source card.
+
+To try other roles, sign out (your name at the bottom-left → **Sign out**) and sign in with another [test account](#test-logins-local-only).
 
 To work only on the interface, `npm run dev` serves it in a browser at http://localhost:1420. Google sign-in, the keychain and the Drive cache only work in the desktop app, and the browser forgets your sign-in when you reload. The **UI gallery** with every component is at http://localhost:1420/dev/ui.
 
@@ -232,6 +235,7 @@ Every account below signs in with the password **`password123`**. All ten were c
 | `c2.bright@cube.test` | Consultant, Brightside | Only Brightside. |
 | `pm.past@cube.test` | PM on a **past** project only | Only Corner Cafe (last semester). Being a PM on a past project gives no browse or edit rights now. |
 
+- On a fresh database, open each project's **Project info** tab once as a PM, SC or exec, so the seeded notes are indexed for answers (see [step 6](#6-run-it)).
 - These accounts exist **only in your local database**, created by `supabase/seed.sql`. They don't exist in staging or production, where everyone signs in with Google.
 - The **Developer sign-in** box only appears in **development builds** (`npm run tauri dev` / `npm run dev`) pointed at a local Supabase, with `VITE_ENABLE_DEV_LOGIN=true`. Release builds never show it, whatever `.env.local` says (`devLoginEnabled()` in [`src/lib/env.ts`](src/lib/env.ts)).
 - The full rules are in [docs/ACCESS_MODEL.md](docs/ACCESS_MODEL.md).
@@ -259,6 +263,12 @@ Docker Desktop isn't running. Open it, wait for **Engine running**, then run `su
 
 **"Can't reach the local database" / "Load failed" / "Failed to fetch" when signing in**
 The local Supabase isn't running. Start Docker Desktop, then `supabase start`. Check `supabase status`: `API_URL` should be `http://127.0.0.1:54321`, the same as `VITE_SUPABASE_URL` in `.env.local`. If you changed `.env.local`, stop the app (Ctrl+C) and run `npm run tauri dev` again.
+
+**Answers say "I don't know" about things that are in the seeded notes**
+The seeded notes haven't been indexed yet. Sign in as a PM, SC or exec (e.g. `pm.acme@cube.test`) and open that project's **Project info** tab once. A `supabase db reset` clears the index, so do this again after each reset.
+
+**macOS: "Platform secure storage failure" or a keychain prompt every time**
+The app keeps your sign-in in the macOS keychain. The first run of each new build asks for access: click **Always Allow**. The prompt can't appear while the screen is locked or asleep ("In dark wake, no UI possible"), so unlock and restart `npm run tauri dev`.
 
 **"Invalid login credentials" / "Wrong email or password"**
 - **Retype the password** by hand: select everything in the box, delete it, type `password123`. The box comes pre-filled, so typing on top of it doubles the text. Check Caps Lock, and that there's no space after the email.

@@ -60,3 +60,36 @@ export function describeError(
   }
   return { kind: 'other', title: 'Something went wrong', description: message };
 }
+
+/**
+ * Sign-in errors in plain words. The browser's own network errors ("Load failed" in the macOS
+ * app, "Failed to fetch" on Windows) mean the database couldn't be reached at all, which on a
+ * developer laptop almost always means the local Supabase isn't running.
+ */
+export function describeSignInError(
+  message: string,
+  { local }: { local: boolean },
+): { title: string; description: string } {
+  const m = message.toLowerCase();
+  if (m.includes('failed to fetch') || m.includes('networkerror') || m.includes('load failed')) {
+    return local
+      ? {
+          title: 'Can’t reach the local database',
+          description:
+            'Supabase isn’t running on this laptop. Open Docker Desktop, run “supabase start” in the project folder, then try again.',
+        }
+      : {
+          title: 'Can’t reach CUBE’s database',
+          description: 'Check your internet connection, then try again.',
+        };
+  }
+  if (m.includes('invalid login credentials')) {
+    return {
+      title: 'Wrong email or password',
+      description: local
+        ? 'Retype both (check Caps Lock). Test accounts use password123. If they’re missing, run “supabase db reset” (this wipes local data).'
+        : 'Check the email and password and try again.',
+    };
+  }
+  return { title: 'Sign-in didn’t work', description: message };
+}

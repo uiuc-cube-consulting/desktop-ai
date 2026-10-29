@@ -8,7 +8,12 @@ import { useSession, type Project } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import type { Source } from '@/lib/types';
 import { gatherContext } from '../02-rag/answer';
-import { buildMessages, DEFAULT_BUDGET, stripInvalidCitations } from '../02-rag/buildPrompt';
+import {
+  buildMessages,
+  DEFAULT_BUDGET,
+  stripInvalidCitations,
+  unknownFileMentions,
+} from '../02-rag/buildPrompt';
 import { inBackground, indexExchange } from '../02-rag/indexer';
 import { DriveClient } from '../03-drive-search/driveClient';
 import type { DriveSearchDeps } from '../03-drive-search/driveSearch';
@@ -157,6 +162,18 @@ export function useChat(opts: {
         else throw e;
       }
       text = stripInvalidCitations(text, sources.length);
+      const invented = unknownFileMentions(text, [
+        question,
+        ...attachments.map((a) => a.text),
+        ...gathered.contexts.map((c) => `${c.source.title}\n${c.text}`),
+      ]);
+      if (invented.length) {
+        const names = invented.map((n) => `“${n}”`).join(', ');
+        setWarnings((w) => [
+          ...w,
+          `This answer names files that weren’t in its sources, so they may not exist: ${names}.`,
+        ]);
+      }
       if (stopped) text = `${text.trim()}\n\n_(stopped)_`;
       if (text.trim()) {
         const saved = await addMessage(chat.id, 'assistant', text, {

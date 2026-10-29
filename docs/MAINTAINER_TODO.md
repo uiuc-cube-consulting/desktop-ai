@@ -6,7 +6,7 @@ Owner is @recalculator unless noted. **Never paste a secret, a member list or cl
 
 ## Before members can use it
 
-1. **Production setup, with Mann** ([#41](https://github.com/uiuc-cube-consulting/desktop-ai/issues/41)). Step-by-step values are in [SETUP.md, Part B](../SETUP.md) and [SHIP_PLAN.md §3a](SHIP_PLAN.md).
+1. **Production setup, with Mann** ([#41](https://github.com/uiuc-cube-consulting/desktop-ai/issues/41)). Step-by-step values are in [SETUP.md](../SETUP.md#one-time-setup-of-a-hosted-environment-staging-or-production) and [SHIP_PLAN.md §3a](SHIP_PLAN.md).
    - [ ] Supabase: create the project (`us-east-2`), `supabase db push`, turn on the Before-User-Created hook, **turn off the Email provider**, create the public `app-releases` bucket, insert the first exec and the current semester.
    - [ ] Google Cloud: enable the Drive API, consent screen External + **Testing** with the 4 scopes, a **Desktop app** OAuth client, and the Supabase Google provider set up with it.
    - [ ] Release: generate and back up the updater key; set the 7 `PRODUCTION_*` secrets and the `TAURI_UPDATER_PUBKEY` variable (`gh secret list`, `gh variable list`).

@@ -92,7 +92,7 @@ export function SignIn() {
       {!supabaseConfigured && (
         <ErrorState
           title="Supabase isn’t configured"
-          description="Copy .env.example to .env and fill it in (see SETUP.md)."
+          description="Copy .env.example to .env.local and fill it in (see the README, “Configure”)."
         />
       )}
       <Button variant="primary" size="lg" className="w-full" disabled={busy} onClick={google}>

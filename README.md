@@ -1,3 +1,5 @@
+<img src="public/favicon.svg" alt="CUBE logo" width="72" />
+
 # CUBE Desktop AI
 
 An internal AI assistant for CUBE Consulting at UIUC. It runs on each member's laptop and knows about your project: its notes, earlier chats, and its Google Drive folder.

@@ -110,7 +110,7 @@ Import primitives from `@/components/ui/*` and app pieces from `@/components/*`.
 | `PastedTextChip` | Long pasted text, collapsed to "Pasted text · N lines". Click to preview; pass `onRemove` for the × in the composer. |
 | `EmptyState` | "Nothing here yet". Say what goes here and offer the next step. |
 | `ErrorState` / `Notice` | Problems. `ErrorState` has a title, an explanation and **a next action**. `Notice` is the one-line form. Tones: info, warning, error, success, offline. Run raw errors through `describeError()` (`src/lib/format.ts`). |
-| `Logo`, `LogoMark` | The CUBE wordmark. |
+| `Logo`, `LogoMark`, `CubeMark` | The CUBE logo: wordmark, square avatar mark, bare gold mark. Never redraw it; the same paths live in `public/favicon.svg` and `src-tauri/app-icon.svg`. |
 
 Icons come from **lucide-react** only, at `size-4` (16px) inline or `size-3.5` in dense rows.
 

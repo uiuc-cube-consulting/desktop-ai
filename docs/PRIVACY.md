@@ -17,7 +17,7 @@ Use this page to check CUBE Desktop AI against a client NDA. It lists every netw
 | **Google OAuth** (`accounts.google.com`, `oauth2.googleapis.com`) | Standard sign-in and token refresh | Prompts, chats |
 | **Google Drive API** (`www.googleapis.com`) | Keyword search queries (2–3 short phrases the local model writes from your question), file IDs to export | Your full question, chats |
 | **Update server** (public Supabase Storage bucket) | A request for `latest.json` and the update file | Anything about you or your data |
-| **ollama.com registry** (only Ollama itself, when downloading models) | Model names | Anything about you or your data |
+| **ollama.com registry** (Ollama itself, when downloading models; and the app, to show a model's download size before you pick it in Settings) | Model names | Anything about you or your data |
 
 ### On Drive snippets in citations
 

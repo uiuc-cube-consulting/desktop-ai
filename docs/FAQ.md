@@ -37,9 +37,11 @@ but there are **no private draft chats yet**. See [who can read what](ACCESS_MOD
 ## Why is an answer slow? Which model am I using?
 
 The model uses your laptop's memory and processor; close heavy browser tabs and
-video calls if answers are slow. The defaults are `qwen3:8b`, or `qwen3:4b` below
-the memory threshold (normally 16 GB), but execs can change these settings.
-Check the sidebar status and **Settings → Local AI** for the actual model.
+video calls if answers are slow. By default the app picks `qwen3:8b`, or `qwen3:4b`
+below the memory cut-off (normally 16 GB). To change it, open **Settings → Local
+AI → Chat model** and pick another model execs have approved: a smaller one
+answers faster. **Recent speed** there shows how fast your last answers were. A
+model that isn't on your laptop yet asks before downloading.
 
 ## The answer is wrong or made up. What should I do?
 

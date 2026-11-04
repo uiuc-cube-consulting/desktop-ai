@@ -6,7 +6,7 @@ An internal AI assistant for CUBE Consulting at UIUC. It runs on each member's l
 
 CUBE consultants work under client NDAs, so they can't paste client material into ChatGPT, Claude or any other hosted AI service. This app runs the language model **on the laptop** (Qwen, through [Ollama](https://ollama.com)), so **prompts and client documents are never sent to an AI provider**. Project chats and notes are shared through CUBE's own Supabase database, which decides who can see what based on each person's role. The exact list of what leaves the laptop is in [docs/PRIVACY.md](docs/PRIVACY.md).
 
-**CUBE members: to install the app, follow [docs/INSTALL.md](docs/INSTALL.md).** The rest of this page is for developers.
+**CUBE members: to install the app, follow [docs/INSTALL.md](docs/INSTALL.md)**, and read [what's private and what's shared](docs/WHATS_SHARED.md). The rest of this page is for developers.
 
 ![CUBE Desktop AI: a project chat with an answer that cites project notes and earlier chats](docs/screenshots/chat.png)
 
@@ -338,6 +338,7 @@ docs/                        architecture, access model, privacy, releasing, ...
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces fit, and what happens when you send a message |
 | [docs/ACCESS_MODEL.md](docs/ACCESS_MODEL.md) | Who can see what, in plain English |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Every table, its columns and its RLS policies |
+| [docs/WHATS_SHARED.md](docs/WHATS_SHARED.md) | What's private and what's shared, for members |
 | [docs/PRIVACY.md](docs/PRIVACY.md) | Exactly what leaves the laptop (for NDA checks) |
 | [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md) | Colors, type, components and the rules for new screens |
 | [docs/RELEASING.md](docs/RELEASING.md) | Cutting a release, signing, changing the model for everyone |

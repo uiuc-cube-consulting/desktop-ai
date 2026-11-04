@@ -6,6 +6,7 @@ import {
   citedNumbers,
   formatSources,
   stripInvalidCitations,
+  unknownFileMentions,
   selectContexts,
   truncate,
 } from './buildPrompt';
@@ -65,8 +66,9 @@ describe('formatSources / buildMessages', () => {
     expect(s).not.toContain('id="9"');
   });
 
-  it('says so when there are no sources', () => {
+  it('says so when there are no sources, and forbids naming files', () => {
     expect(formatSources([])).toContain('no project sources found');
+    expect(formatSources([])).toContain('do not name any file');
   });
 
   it('builds system + history + question, trimming history', () => {
@@ -204,5 +206,30 @@ describe('buildMessages with pasted text (#90)', () => {
       attachments: [{ kind: 'pasted_text', text: 'notes' }],
     }).at(-1)!.content;
     expect(user.endsWith('Question: Use the pasted text above.')).toBe(true);
+  });
+});
+
+describe('unknownFileMentions', () => {
+  it('flags document names that appear in no source', () => {
+    const answer =
+      'I don’t know. Check the project’s "Expansion Plan" document or the “Client Requirements” file, or Q3_forecast.xlsx.';
+    expect(unknownFileMentions(answer, [])).toEqual([
+      'Q3_forecast.xlsx',
+      'Expansion Plan',
+      'Client Requirements',
+    ]);
+  });
+
+  it('allows names that are in the sources, the question or pasted text', () => {
+    const answer = 'See the "Store sites shortlist" spreadsheet and rents.xlsx [1].';
+    expect(
+      unknownFileMentions(answer, ['Store sites shortlist', 'Question: what is in rents.xlsx?']),
+    ).toEqual([]);
+  });
+
+  it('ignores ordinary quotes and dotted words', () => {
+    expect(
+      unknownFileMentions('They said "fine" e.g. at drive.google.com, version 1.2.', []),
+    ).toEqual([]);
   });
 });

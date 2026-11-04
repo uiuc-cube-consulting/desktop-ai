@@ -96,7 +96,7 @@ export function formatSources(
   projectNames?: ReadonlyMap<string, string>,
 ): string {
   if (contexts.length === 0) {
-    return "<sources>\n(no project sources found)\n</sources>\nThere are NO sources for this question. Do not write any [n] citations. If the answer depends on project facts, say you don't know.";
+    return "<sources>\n(no project sources found)\n</sources>\nThere are NO sources for this question. Do not write any [n] citations, and do not name any file, document or folder: you haven't seen any. If the answer depends on project facts, say you don't know.";
   }
   const body = contexts
     .map((c, i) => {
@@ -151,6 +151,27 @@ export function stripInvalidCitations(answer: string, sourceCount: number): stri
     const i = Number(n);
     return i >= 1 && i <= sourceCount ? whole : '';
   });
+}
+
+// A file name with an extension ("shortlist.xlsx"; the last word is enough, since known names
+// are matched as substrings), or a quoted name followed by a word for a document
+// ("the "Expansion Plan" document").
+const FILE_WITH_EXTENSION =
+  /\b[\w()&-][\w()&.-]*\.(?:pdf|docx?|xlsx?|csv|pptx?|txt|key|numbers|pages)\b/gi;
+const QUOTED_DOCUMENT =
+  /["“]([^"”\n]{2,80})["”]\s+(?:document|doc|file|spreadsheet|sheet|deck|slides?|presentation|report|folder|memo|template)\b/gi;
+
+/**
+ * File and document names the answer mentions that appear nowhere it could have learned them
+ * (the sources, the question, pasted text). Small models still invent these ("check the
+ * 'Client Requirements' file"), so the chat warns that they may not exist.
+ */
+export function unknownFileMentions(answer: string, known: string[]): string[] {
+  const haystack = known.join('\n').toLowerCase();
+  const found = new Set<string>();
+  for (const m of answer.matchAll(FILE_WITH_EXTENSION)) found.add(m[0].trim());
+  for (const m of answer.matchAll(QUOTED_DOCUMENT)) found.add(m[1]!.trim());
+  return [...found].filter((name) => !haystack.includes(name.toLowerCase()));
 }
 
 /** Which citation numbers does the answer actually use? (For highlighting cards.) */

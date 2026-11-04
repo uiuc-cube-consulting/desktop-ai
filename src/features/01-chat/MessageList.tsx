@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Markdown } from '@/components/Markdown';
+import { MessageBubble } from '@/components/MessageBubble';
 import { PastedTextChip } from '@/components/PastedTextChip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
@@ -92,24 +93,20 @@ export function MessageList({
     <div className="mx-auto max-w-[768px] space-y-8 px-6 py-8">
       {messages.map((m, i) =>
         m.role === 'user' ? (
-          <div key={m.id} className="flex flex-col items-end gap-1.5">
-            {m.attachments.length > 0 && (
-              <div className="flex max-w-[85%] flex-wrap justify-end gap-1.5">
-                {m.attachments.map((a, j) => (
-                  <PastedTextChip
-                    key={j}
-                    text={a.text}
-                    index={m.attachments.length > 1 ? j + 1 : undefined}
-                  />
-                ))}
-              </div>
-            )}
-            {m.content && (
-              <div className="max-w-[85%] rounded-xl rounded-br-sm border border-border bg-subtle px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap">
-                {m.content}
-              </div>
-            )}
-          </div>
+          <MessageBubble
+            key={m.id}
+            text={m.content}
+            attachments={
+              m.attachments.length > 0 &&
+              m.attachments.map((a, j) => (
+                <PastedTextChip
+                  key={j}
+                  text={a.text}
+                  index={m.attachments.length > 1 ? j + 1 : undefined}
+                />
+              ))
+            }
+          />
         ) : (
           <AssistantBlock
             key={m.id}

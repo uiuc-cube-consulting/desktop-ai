@@ -24,7 +24,8 @@
         { "url": "http://localhost:11434/*" },
         { "url": "http://127.0.0.1:11434/*" },
         { "url": "https://oauth2.googleapis.com/*" },
-        { "url": "https://www.googleapis.com/*" }
+        { "url": "https://www.googleapis.com/*" },
+        { "url": "https://registry.ollama.ai/*" }
       ]
     }
   ]

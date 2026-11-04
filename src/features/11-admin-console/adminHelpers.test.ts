@@ -73,11 +73,22 @@ describe('validateConfigValue', () => {
     expect(validateConfigValue(field('min_app_version'), 'v1').ok).toBe(false);
   });
 
+  it('reads the extra chat models as a list', () => {
+    const f = field('chat_models_allowed');
+    expect(validateConfigValue(f, 'qwen3:14b, gemma3:4b qwen3:14b')).toEqual({
+      ok: true,
+      value: ['qwen3:14b', 'gemma3:4b'],
+    });
+    expect(validateConfigValue(f, '  ')).toEqual({ ok: true, value: [] });
+    expect(validateConfigValue(f, 'qwen3:14b, not a tag!').ok).toBe(false);
+  });
+
   it('covers every key the app reads', () => {
     expect(CONFIG_FIELDS.map((f) => f.key).sort()).toEqual(
       [
         'chat_model',
         'chat_model_small',
+        'chat_models_allowed',
         'drive_max_files',
         'embed_model',
         'min_app_version',

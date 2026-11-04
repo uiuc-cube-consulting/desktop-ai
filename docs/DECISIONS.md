@@ -245,3 +245,29 @@ The redesign was meant to be visual only. These are the places where something v
 **Decision:** `ChatView` passes a `projectId → name` map (from `useSession().projects`) down to `SourceCards` only when the chat has no single project. `sourceProjectName()` returns a name for chat and note sources and nothing for Drive sources.
 **Why:** In a single-project chat every card would carry the same project name, which is clutter. Chat and note sources carry a `projectId`; Drive sources don't, and cross-project chats don't search Drive anyway (see "Retrieval scope"). The names are already in the session, so there are no extra queries.
 **Alternatives:** always showing the project name (noisy); adding `projectId` to Drive sources (not needed while Drive isn't searched in cross-project chats; revisit if that changes).
+
+## 2026-10-28: Coming back to the app keeps your place; the last page reopens after a restart
+
+**Decision:** `SessionProvider` only treats `SIGNED_IN` as a sign-in when the user changes (`authEventAction()` in `src/lib/session.tsx`). A repeat for the same user just updates the session, and `USER_UPDATED` for the same user reloads in the background. The full-screen "Loading your projects…" state now only appears on the first load or a change of user. The last page (chat, project + tab, settings, admin tab) is saved per user in `localStorage` (`src/lib/lastView.ts`) and reopened on start, falling back to Home if it's gone.
+**Why:** auth-js re-emits `SIGNED_IN` every time the window becomes visible again (`GoTrueClient._recoverAndRefresh`). That triggered a foreground reload, which unmounted `Main` and dropped you on Home with your unsent text gone (#88). Only ids are stored, so nothing sensitive goes to `localStorage`.
+**Also:** component tests now run in jsdom with Testing Library (`*.test.tsx`, opted in with `// @vitest-environment jsdom`). Everything else stays in the node environment.
+
+## 2026-10-28: Long pastes become attachments; text boxes stop growing at 5 lines
+
+**Decision:** A paste over 20 lines or 2,000 characters never goes into the message box. The composer catches it and shows a `PastedTextChip` ("Pasted text · 143 lines", × to remove, click to preview). Attachments are saved in a new `messages.attachments` jsonb column (capped at ~1 MB per paste in the app, 4 MB per message in the database) and shown as the same chip in history. The model sees them between the sources and the question as `Pasted text N (… lines): <pasted_text id="N">…</pasted_text>`. The composer grows to 5 lines and then scrolls; so does the shared `Textarea`, except the Project info notes editor, which has a fixed `h-80` scrolling area.
+**Why:** Inserting ~390 KB into a `<textarea>` took ~20 s in the browser's own editing code (React's render was ~76 ms), so the only real fix is not inserting it. A separate column keeps `content` short, so chat search, titles, the chat index and history sent to the model aren't flooded.
+**Context budget:** pasted text gets what's left of the 8k-token window after reserving the full source budget, history and the answer (`DEFAULT_BUDGET.maxAttachmentChars`, about 4.8k characters). It's cut at whole lines, and the user is told before sending ("the first N of M lines will be used") and again next to the answer. The model is told too.
+**Not done:** pasted text isn't embedded for search, and earlier messages' attachments aren't re-sent as history (they'd crowd out sources). If follow-up questions about a paste turn out to be common, revisit both.
+
+## 2026-10-28: Long text never escapes the window; the rules live in shared components
+
+**Decision:** The limits live in the shared pieces, so new screens get them without doing anything:
+- `DialogContent` is at most 80% of the window tall. The header and footer stay put and `DialogBody` scrolls. Any other child shrinks and scrolls too, and a `<form>` wrapping the parts is `display: contents`, so its footer stays fixed.
+- `Textarea` grows to 5 lines and then scrolls, measured in JS (`useAutoGrow`) as well as `field-sizing`, because not every WebView we ship on has `field-sizing`. The notes editor opts out (`autoGrow={false}`) for its fixed `h-80` area.
+- `MessageBubble`, quotes in `Markdown` and Project info notes collapse behind "Show more" (`CollapsibleText`). Code blocks scroll inside a 60vh cap, and wide tables scroll sideways. `PageHeader` descriptions clamp to 2 lines. `ErrorState` descriptions and toasts scroll inside a cap.
+- `body` has `overflow-wrap: anywhere`, so long URLs, file names and emails wrap instead of widening a column. Text cut off with `truncate` or `line-clamp` gets its full text as a hover title automatically (`src/lib/truncationTitles.ts`).
+- `#root` is `position: relative; overflow: hidden`. The window itself never scrolls; only the panes inside it do.
+
+**Why:** At 1280×800 with a 2,000-line transcript, a long project description pushed the Project page's tabs and notes out of reach. A long URL in an answer or note widened the chat to ~2,400px and pushed the notes column off the left edge, and a 2,000-line message or quote rendered at full length. Radix Select's hidden `<select>` near the bottom of a long Admin page made the whole app scroll by a few pixels. Fixing each screen separately would miss the next one.
+**Why `anywhere` and not `break-word`:** only `anywhere` lowers an element's min-content width, which is what lets flex and grid items shrink below the longest word instead of stretching their container.
+**Checked by:** `e2e/long-content.spec.ts` (Playwright, WebKit for macOS and Chromium for Windows' WebView2). It loads the gallery's "Long content" section at 1280×800 and fails if anything widens the page, hides text with no way to reach it, or if a dialog, text area or toast doesn't fit and scroll. `npm run test:e2e`, and a CI job.

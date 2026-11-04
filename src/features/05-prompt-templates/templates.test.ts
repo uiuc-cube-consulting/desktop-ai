@@ -14,10 +14,19 @@ describe('templates', () => {
     expect(extractPlaceholders(body)).toEqual(['recipient', 'client', 'purpose']);
   });
 
-  it('fills values and leaves missing ones visible', () => {
-    expect(fillTemplate(body, { recipient: 'Jordan', client: 'Acme', purpose: '' })).toBe(
-      'Email Jordan at Acme about {{purpose}}. Again: Acme.',
+  it('fills values; blank or missing fields never leave raw {{braces}}', () => {
+    expect(fillTemplate(body, { recipient: 'Jordan', client: 'Acme', purpose: '   ' })).toBe(
+      'Email Jordan at Acme about (not specified). Again: Acme.',
     );
+    const empty = fillTemplate(body, {});
+    expect(empty).not.toMatch(/\{\{|\}\}/);
+    expect(empty).toBe(
+      'Email (not specified) at (not specified) about (not specified). Again: (not specified).',
+    );
+  });
+
+  it('trims values', () => {
+    expect(fillTemplate('Hi {{name}}!', { name: '  Jordan \n' })).toBe('Hi Jordan!');
   });
 
   it('labels and field types', () => {

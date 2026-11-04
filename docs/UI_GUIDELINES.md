@@ -91,8 +91,9 @@ Import primitives from `@/components/ui/*` and app pieces from `@/components/*`.
 | Component | Use it for |
 |---|---|
 | `Button` | Every clickable action. `primary` (gold) is for the single main action. `secondary` (default), `ghost` for toolbars and icon buttons, `destructive` for delete confirmations, `link` inline. Sizes `sm`/`md`/`lg`/`icon*`. |
-| `Input`, `Textarea`, `Select` | Form fields. Wrap them in a `<label>` with a `text-ui font-semibold` caption. |
-| `Dialog`, `ConfirmDialog` | Modal tasks. Use `ConfirmDialog` for anything destructive, never `window.confirm()`. |
+| `Input`, `Textarea`, `Select` | Form fields. Wrap them in a `<label>` with a `text-ui font-semibold` caption. `Textarea` grows to 5 lines, then scrolls; `autoGrow={false}` + a height class for a fixed editor. |
+| `Dialog`, `ConfirmDialog` | Modal tasks. Use `ConfirmDialog` for anything destructive, never `window.confirm()`. Put anything that can be long in `DialogBody` (see [Long content](#long-content)). |
+| `MessageBubble`, `CollapsibleText` | A user's message in history (collapses after 10 lines), and the "Show more" block behind it for any long read-only text. |
 | `DropdownMenu` | Overflow actions (`…`) such as Rename/Delete. |
 | `Tooltip` | Extra explanation on hover/focus. Never put the only copy of important info in a tooltip. |
 | `Tabs` | Switching views inside a page. Use `variant="line"` under a `PageHeader`. |
@@ -106,11 +107,34 @@ Import primitives from `@/components/ui/*` and app pieces from `@/components/*`.
 | `PageHeader` | Top of any other page: eyebrow, title, badges, actions, tabs. |
 | `ReadOnlyBanner` | Under a header whenever the user can see but not change something. |
 | `SourceCard`, `CitationMarker`, `Markdown` | Answers and their sources. `Markdown` already renders citations, tables and code blocks with a copy button. |
+| `PastedTextChip` | Long pasted text, collapsed to "Pasted text · N lines". Click to preview; pass `onRemove` for the × in the composer. |
 | `EmptyState` | "Nothing here yet". Say what goes here and offer the next step. |
 | `ErrorState` / `Notice` | Problems. `ErrorState` has a title, an explanation and **a next action**. `Notice` is the one-line form. Tones: info, warning, error, success, offline. Run raw errors through `describeError()` (`src/lib/format.ts`). |
 | `Logo`, `LogoMark` | The CUBE wordmark. |
 
 Icons come from **lucide-react** only, at `size-4` (16px) inline or `size-3.5` in dense rows.
+
+## Long content
+
+People paste whole meeting transcripts, and Drive links have no spaces. Any text a user or the model writes can be thousands of lines long or one unbroken word, so nothing may grow past the window. The shared components already handle this. Use them and you get it for free:
+
+| Where | What happens | How |
+|---|---|---|
+| Dialogs | At most 80% of the window tall. Header and footer stay put; the middle scrolls. | `DialogContent` caps the height. Wrap long content in `DialogBody`. A `<form>` around header, fields and footer is fine: it takes no box, so the footer still sticks. |
+| Text inputs | Grow to 5 lines, then scroll. | `Textarea` (default). The notes editor is a fixed, larger area: `autoGrow={false}` + `h-80`. |
+| User messages, quotes in answers, notes | Collapse after ~10 lines (notes: 16) behind "Show more". | `MessageBubble`; `Markdown` does quotes; `CollapsibleText` for anything else. |
+| Pasted text | Stays a chip; opens in a scrolling dialog. | `PastedTextChip`. |
+| Code and tables in answers | Code scrolls inside a 60vh block; wide tables scroll sideways. | `Markdown`. |
+| Headers | One line each; a `PageHeader` description clamps to 2 lines. | `PageHeader`, `ProjectScopeHeader`. |
+| Errors and toasts | Long messages scroll inside a capped box. | `ErrorState`, `toast()`. |
+| URLs, file names, emails | Wrap instead of widening the column. | Global `overflow-wrap: anywhere` on `body`. |
+| One-line labels (list rows, titles) | Truncate with `…`; the full text shows on hover. | Add `truncate` (or `line-clamp-N`) and `min-w-0` on its flex parent. The hover title is added automatically. |
+
+Rules for new screens:
+- Never put a fixed or `h-full` box around user text without `overflow-y-auto`, and never `overflow-hidden` it unless it truncates or collapses.
+- In a flex row, give the text's container `min-w-0` (and `flex-1`) so it can shrink.
+- The window itself never scrolls. Each pane (`min-h-0 flex-1 overflow-y-auto`) does.
+- Add new components that hold user text to the gallery's **Long content** section (`src/dev/LongContent.tsx`). `npm run test:e2e` loads it at 1280×800 in WebKit and Chromium and fails if anything widens the page, hides text with no way to reach it, or if a dialog, text area or toast doesn't fit and scroll.
 
 ## States checklist
 
@@ -143,4 +167,4 @@ Every screen that loads data needs all four states:
 
 ## PRs that change UI
 
-Include **before/after screenshots** in the PR (the template has a section). Fake data only. Check a small window (1280×800) and dark mode.
+Include **before/after screenshots** in the PR (the template has a section). Fake data only. Check a small window (1280×800) and dark mode, and paste a long transcript into anything that takes text.

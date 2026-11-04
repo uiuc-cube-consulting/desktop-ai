@@ -8,7 +8,12 @@ import { useSession, type Project } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import type { Source } from '@/lib/types';
 import { gatherContext } from '../02-rag/answer';
-import { buildMessages, stripInvalidCitations } from '../02-rag/buildPrompt';
+import {
+  buildMessages,
+  DEFAULT_BUDGET,
+  stripInvalidCitations,
+  unknownFileMentions,
+} from '../02-rag/buildPrompt';
 import { inBackground, indexExchange } from '../02-rag/indexer';
 import { DriveClient } from '../03-drive-search/driveClient';
 import type { DriveSearchDeps } from '../03-drive-search/driveSearch';
@@ -23,6 +28,7 @@ import {
   type Chat,
   type Message,
 } from './chatApi';
+import { fitAttachments, fitWarnings, type PastedText } from '@/lib/pastedText';
 
 export type Phase = 'idle' | 'searching' | 'answering';
 
@@ -87,7 +93,7 @@ export function useChat(opts: {
 
   /** Generate (or re-generate) an answer to `question` given prior `history`. */
   const answer = useCallback(
-    async (chat: Chat, question: string, history: ChatMessage[]) => {
+    async (chat: Chat, question: string, history: ChatMessage[], attachments: PastedText[]) => {
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       setPhase('searching');
@@ -104,19 +110,29 @@ export function useChat(opts: {
         project: opts.project
           ? { id: opts.project.id, drive_folder_id: opts.project.drive_folder_id }
           : null,
-        question,
+        // With only pasted text and no typed question, search with the start of the paste.
+        question:
+          question ||
+          attachments
+            .map((a) => a.text)
+            .join('\n')
+            .slice(0, 1_000),
         drive: getDriveDeps(opts.chatModel, config.embedModel),
         signal: ctrl.signal,
       });
       const sources = gathered.contexts.map((c) => c.source);
       setStreamSources(sources);
+      const pasteWarnings = fitWarnings(
+        fitAttachments(attachments, DEFAULT_BUDGET.maxAttachmentChars),
+      );
       setWarnings(
         sources.length === 0
           ? [
+              ...pasteWarnings,
               ...gathered.warnings,
               'No project notes, chats or Drive files matched this question, so the answer uses general knowledge only.',
             ]
-          : gathered.warnings,
+          : [...pasteWarnings, ...gathered.warnings],
       );
       setDriveAuthExpired(gathered.driveAuthExpired);
 
@@ -129,6 +145,7 @@ export function useChat(opts: {
           messages: buildMessages({
             history,
             question,
+            attachments,
             contexts: gathered.contexts,
             projectName: opts.project?.name ?? null,
             projectNames: new Map(projects.map((p) => [p.id, p.name])),
@@ -148,6 +165,18 @@ export function useChat(opts: {
         else throw e;
       }
       text = stripInvalidCitations(text, sources.length);
+      const invented = unknownFileMentions(text, [
+        question,
+        ...attachments.map((a) => a.text),
+        ...gathered.contexts.map((c) => `${c.source.title}\n${c.text}`),
+      ]);
+      if (invented.length) {
+        const names = invented.map((n) => `“${n}”`).join(', ');
+        setWarnings((w) => [
+          ...w,
+          `This answer names files that weren’t in its sources, so they may not exist: ${names}.`,
+        ]);
+      }
       if (stopped) text = `${text.trim()}\n\n_(stopped)_`;
       if (text.trim()) {
         const saved = await addMessage(chat.id, 'assistant', text, {
@@ -189,25 +218,22 @@ export function useChat(opts: {
   );
 
   const send = useCallback(
-    (question: string) =>
+    (question: string, attachments: PastedText[] = []) =>
       run(async () => {
         if (!session) throw new Error('Not signed in');
+        const title = titleFromQuestion(question || 'Pasted text');
         let chat = chatRef.current;
         if (!chat) {
-          chat = await createChat(
-            session.user.id,
-            opts.draftProjectId ?? null,
-            titleFromQuestion(question),
-          );
+          chat = await createChat(session.user.id, opts.draftProjectId ?? null, title);
           chatRef.current = chat;
           opts.onChatCreated(chat);
         } else if (chat.title === 'New chat') {
-          await renameChat(chat.id, titleFromQuestion(question));
+          await renameChat(chat.id, title);
         }
         const history: ChatMessage[] = messages.map((m) => ({ role: m.role, content: m.content }));
-        const userMsg = await addMessage(chat.id, 'user', question);
+        const userMsg = await addMessage(chat.id, 'user', question, { attachments });
         setMessages((m) => [...m, userMsg]);
-        await answer(chat, question, history);
+        await answer(chat, question, history, attachments);
       }),
     [answer, messages, opts, run, session],
   );
@@ -224,7 +250,8 @@ export function useChat(opts: {
         const kept = messages.slice(0, lastUserIdx + 1);
         setMessages(kept);
         const history = kept.slice(0, -1).map((m) => ({ role: m.role, content: m.content }));
-        await answer(chat, kept[lastUserIdx]!.content, history);
+        const last = kept[lastUserIdx]!;
+        await answer(chat, last.content, history, last.attachments);
       }),
     [answer, messages, run],
   );

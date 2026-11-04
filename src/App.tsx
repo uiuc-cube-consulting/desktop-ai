@@ -9,6 +9,7 @@ import { Spinner } from './components/ui/spinner';
 import { TooltipProvider } from './components/ui/tooltip';
 import { defaultProjectForNewChat } from './lib/access';
 import { isAppVersionSupported } from './lib/config';
+import { lastView, type SavedView } from './lib/lastView';
 import { SessionProvider, useSession } from './lib/session';
 import { ollama } from './lib/ollama';
 import { supabase, supabaseConfigured } from './lib/supabase';
@@ -40,6 +41,31 @@ type View =
   | { kind: 'admin'; tab: AdminTab };
 
 let draftCounter = 0;
+
+/** What to remember for a restart. Drafts aren't saved yet, so they keep the previous page. */
+function toSaved(view: View): SavedView | null | undefined {
+  switch (view.kind) {
+    case 'chat':
+      return { kind: 'chat', chatId: view.chatId };
+    case 'project':
+      return { kind: 'project', projectId: view.projectId, tab: view.tab };
+    case 'settings':
+      return { kind: 'settings' };
+    case 'admin':
+      return { kind: 'admin', tab: view.tab };
+    case 'draft':
+      return undefined;
+    default:
+      return null;
+  }
+}
+
+function fromSaved(saved: SavedView | null, isExec: boolean): View {
+  if (!saved) return { kind: 'empty' };
+  if (saved.kind === 'chat') return { kind: 'chat', chatId: saved.chatId, key: saved.chatId };
+  if (saved.kind === 'admin' && !isExec) return { kind: 'empty' };
+  return saved;
+}
 
 function Home({ onNewChat }: { onNewChat: () => void }) {
   const facts = [
@@ -90,7 +116,13 @@ function Main() {
   const online = useOnline();
   const [chats, setChats] = useState<Chat[]>([]);
   const [names, setNames] = useState<Map<string, string>>(new Map());
-  const [view, setView] = useState<View>({ kind: 'empty' });
+  const userId = s.session?.user.id;
+  // Reopen the last page after a restart (#88). Checked against real data once chats load.
+  const [view, setView] = useState<View>(() =>
+    fromSaved(userId ? lastView.get(userId) : null, s.access.isExec),
+  );
+  const [restoring, setRestoring] = useState(view.kind !== 'empty');
+  const [chatsLoaded, setChatsLoaded] = useState(false);
   const [picker, setPicker] = useState(false);
   const [updateVersion, setUpdateVersion] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -100,7 +132,6 @@ function Main() {
   );
   const sync = useBackgroundModelSync(s.config, true);
   const health = useOllamaHealth(sync.chatModel, Boolean(sync.pulling));
-  const userId = s.session?.user.id;
 
   // After an embed_model change, re-embed this user's older chats in the background (#23).
   useEffect(() => {
@@ -118,6 +149,8 @@ function Main() {
       setLoadError(null);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setChatsLoaded(true);
     }
   }, []);
 
@@ -131,6 +164,24 @@ function Main() {
   }, [reloadChats]);
 
   const projectsById = useMemo(() => new Map(s.projects.map((p) => [p.id, p])), [s.projects]);
+
+  // A restored chat or project may have been deleted, archived or unshared since: open Home.
+  useEffect(() => {
+    if (!restoring || !chatsLoaded) return;
+    const gone =
+      (view.kind === 'chat' && !chats.some((c) => c.id === view.chatId)) ||
+      (view.kind === 'project' && !projectsById.has(view.projectId));
+    // Reconciling the restored page with data that just arrived from Supabase.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (gone) setView({ kind: 'empty' });
+    setRestoring(false);
+  }, [restoring, chatsLoaded, chats, projectsById, view]);
+
+  useEffect(() => {
+    if (!userId) return;
+    const saved = toSaved(view);
+    if (saved !== undefined) lastView.set(userId, saved);
+  }, [view, userId]);
   const memberIds = useMemo(() => new Set(s.memberships.map((m) => m.projectId)), [s.memberships]);
   const roleFor = (projectId: string): RoleKind =>
     s.memberships.find((m) => m.projectId === projectId)?.role ??
@@ -375,9 +426,9 @@ function Shell() {
           title="Supabase isn’t configured"
           description={
             <>
-              Copy <code>.env.example</code> to <code>.env</code>, fill in{' '}
+              Copy <code>.env.example</code> to <code>.env.local</code>, fill in{' '}
               <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>, and restart.
-              See SETUP.md.
+              See the README, “Configure”.
             </>
           }
         />

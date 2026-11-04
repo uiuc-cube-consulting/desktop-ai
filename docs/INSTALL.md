@@ -87,9 +87,9 @@ New AI models download in the background when the execs switch to them, with a p
 |---|---|
 | Google says **"Access blocked: CUBE Desktop AI has not completed the Google verification process"** | Your Google account isn't on CUBE's tester list yet. Ask an exec to add it, then click **Cancel** in the app and sign in again. |
 | **"Your account doesn't have access yet"** | You signed in with a different Google account than the one an exec added, or you haven't been added. Sign out and use the right account, or ask an exec. |
-| The status pill in the sidebar is red: **"Ollama isn't running"** | Open the Ollama app (Mac: Applications → Ollama; Windows: Start menu → Ollama), then click **Check again** in Settings. |
+| The status pill in the sidebar is red: **"Local AI not running"** | Open the Ollama app (Mac: Applications → Ollama; Windows: Start menu → Ollama), then click **Check again** in Settings. |
 | Mac: **"CUBE Desktop AI is damaged and can't be opened"** | This is macOS refusing an unsigned download, not real damage. Open **Terminal** and paste `xattr -cr "/Applications/CUBE Desktop AI.app"`, press Return, then open the app again. |
 | Answers are very slow | Close other heavy apps (browser tabs, video calls). On laptops with 8 GB of memory the app already uses a smaller model. |
 | You don't see your project | Ask an exec to add you to the project team. It shows up the next time you open the app. |
 
-More: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+More: [member FAQ](FAQ.md) · [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

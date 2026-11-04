@@ -8,6 +8,8 @@ CUBE consultants work under client NDAs, so they can't paste client material int
 
 **CUBE members: to install the app, follow [docs/INSTALL.md](docs/INSTALL.md)**, and read [what's private and what's shared](docs/WHATS_SHARED.md). The rest of this page is for developers.
 
+Questions about sign-in, sharing, sources or updates? See the [member FAQ](docs/FAQ.md).
+
 ![CUBE Desktop AI: a project chat with an answer that cites project notes and earlier chats](docs/screenshots/chat.png)
 
 <sub>A PM's project chat: the header shows where the chat is filed, your role and what the AI searches; citations link to the source cards. Seeded fake data.</sub>
@@ -347,3 +349,4 @@ docs/                        architecture, access model, privacy, releasing, ...
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Why things are the way they are |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | More problems and fixes |
 | [docs/INSTALL.md](docs/INSTALL.md) | Installing a release (for members, not developers) |
+| [docs/FAQ.md](docs/FAQ.md) | Member FAQ: sign-in, sharing, models, sources, updates |

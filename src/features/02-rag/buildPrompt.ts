@@ -144,12 +144,17 @@ export function buildMessages(opts: {
 /**
  * Remove citation markers that don't point at a real source (small models sometimes invent
  * [3] when there are only 2 sources, or cite when there are none). Shown text never claims a
- * source that doesn't exist.
+ * source that doesn't exist. Grouped citations ([1, 9]) are split into single markers ([1]) so
+ * the saved message, its search index and copied text match what Markdown's linkCitations shows.
  */
 export function stripInvalidCitations(answer: string, sourceCount: number): string {
-  return answer.replace(/\[(\d{1,3})\](?![(:])/g, (whole, n: string) => {
-    const i = Number(n);
-    return i >= 1 && i <= sourceCount ? whole : '';
+  return answer.replace(/\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\](?![(:])/g, (_whole, numbers: string) => {
+    return numbers
+      .split(',')
+      .map((n) => Number(n.trim()))
+      .filter((i) => i >= 1 && i <= sourceCount)
+      .map((i) => `[${i}]`)
+      .join('');
   });
 }
 

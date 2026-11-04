@@ -113,17 +113,21 @@ export function ConfigAdmin() {
       ) : (
         config && (
           <section className="rounded-lg border border-border bg-surface">
-            {CONFIG_FIELDS.map((f) => (
-              <ConfigRow
-                // Re-mount after a save so the field shows the stored value.
-                key={`${f.key}:${String(config[f.field])}`}
-                f={f}
-                current={String(config[f.field])}
-                onSaved={async () => {
-                  await Promise.all([reload(), session.refresh()]);
-                }}
-              />
-            ))}
+            {CONFIG_FIELDS.map((f) => {
+              const v = config[f.field];
+              const current = Array.isArray(v) ? v.join(', ') : String(v);
+              return (
+                <ConfigRow
+                  // Re-mount after a save so the field shows the stored value.
+                  key={`${f.key}:${current}`}
+                  f={f}
+                  current={current}
+                  onSaved={async () => {
+                    await Promise.all([reload(), session.refresh()]);
+                  }}
+                />
+              );
+            })}
           </section>
         )
       )}

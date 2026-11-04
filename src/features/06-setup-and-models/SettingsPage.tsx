@@ -316,6 +316,7 @@ export function SettingsPage({
                   : `This model isn’t on this laptop yet. It’s about ${formatBytes(confirmBytes)}, so use Wi-Fi. You can keep working while it downloads.`
             }
             confirmLabel="Download"
+            destructive={false}
             onConfirm={() => {
               if (confirmModel) picker.download(confirmModel);
               setConfirmModel(null);

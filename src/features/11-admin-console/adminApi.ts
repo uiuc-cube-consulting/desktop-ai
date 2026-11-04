@@ -232,6 +232,6 @@ export async function listConfigRows(): Promise<Tables<'app_config'>[]> {
   return check(await supabase.from('app_config').select('*'));
 }
 
-export async function saveConfigValue(key: string, value: string | number) {
+export async function saveConfigValue(key: string, value: string | number | string[]) {
   check(await supabase.from('app_config').upsert({ key, value }));
 }

@@ -7,7 +7,7 @@ We work on **features**: each open issue is one feature, written with what it is
 ## 1. Pick up a feature
 
 1. **Open the board:** [Desktop AI project board](https://github.com/orgs/uiuc-cube-consulting/projects/1). It only shows feature issues, in four columns: **To do**, **In progress**, **In review**, **Done**.
-2. **Pick a card in To do.** The `difficulty: easy / medium / hard` label tells you the size. Read the issue and its `SPEC.md` (in `src/features/<nn>-<name>/`): it has the acceptance criteria, the files you'll touch and the gotchas.
+2. **Pick a card in To do.** The `difficulty: easy / medium / hard` label tells you the size. New here? Start with the **Good first features** view: small, well-specified features labelled `good first feature`. Read the issue and its `SPEC.md` (in `src/features/<nn>-<name>/`): it has the acceptance criteria, the files you'll touch and the gotchas.
 3. **Comment "I'll take this"** on the issue. A maintainer assigns you (or assign yourself). One person per feature; if it's taken, ask the assignee whether they want help.
 4. **Move the card to In progress** when you start. Nothing moves it for you.
 5. **Open a PR** whose description says **`Closes #N`**, and move the card to **In review**. Big features can land in several PRs: use `Part of #N` until the last one.
@@ -19,8 +19,10 @@ Issues labelled `needs decision` are waiting on an exec. Don't start coding unti
 
 ## Propose a new feature
 
-- **Open a feature request** (New issue → **Feature request**): the problem, who has it, your proposed solution and what it touches (access rules, privacy, schema). A maintainer turns accepted requests into a feature issue with a `SPEC.md` and puts it on the board.
+- **Open a feature idea:** New issue → **💡 Feature idea**. Say what the problem is, who it helps and give one concrete example. Rough is fine. You can also add yours to the pinned **💡 Feature ideas: drop yours here** issue.
 - Or **DM Ayaan** (@recalculator) if you're not sure it's worth an issue yet.
+
+Ideas get the `idea` label and show in the board's **Ideas** view. React with 👍 on the ones you'd use. When an idea is accepted, a maintainer writes its `SPEC.md`, swaps `idea` for `type: feature` plus area and difficulty labels, adds it to the **Features** milestone, and it appears in **To do**.
 
 ## Feature folders
 

@@ -31,6 +31,8 @@ jobs:
   e2e:
     name: Layout checks (Playwright, WebKit + Chromium)
     runs-on: ubuntu-latest
+    # The browser download occasionally stalls; fail fast instead of running for 6 hours.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

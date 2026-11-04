@@ -30,6 +30,11 @@ How to pick one up: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 | 26 | [`26-model-picker`](26-model-picker/SPEC.md) | Let users switch between the configured models (e.g | @AadiDang | In progress ([#16](https://github.com/uiuc-cube-consulting/desktop-ai/issues/16), PR #94) |
 | 27 | [`27-ui-polish`](27-ui-polish/SPEC.md) | Dark mode (follow the OS), keyboard shortcuts, and better empty and loading states | Unassigned | Not planned for now (closed [#17](https://github.com/uiuc-cube-consulting/desktop-ai/issues/17)); dark mode follows the OS already |
 | 28 | [`28-onboarding-guide`](28-onboarding-guide/) | A short first-run walkthrough (after setup) explaining what's private, what's shared, and how to get good answers | @recalculator | Built ([#18](https://github.com/uiuc-cube-consulting/desktop-ai/issues/18)) |
+| 29 | [`29-copy-answer`](29-copy-answer/SPEC.md) | A Copy button on every answer: clean text, citation markers removed, sources listed | @tvisham | In progress ([#28](https://github.com/uiuc-cube-consulting/desktop-ai/issues/28)) |
+| 30 | [`30-slide-generator`](30-slide-generator/SPEC.md) | Describe a deck (or pick a chat) and get a grounded .pptx in the official CUBE design, built on the laptop | Unassigned | Issue [#103](https://github.com/uiuc-cube-consulting/desktop-ai/issues/103), split into [#104](https://github.com/uiuc-cube-consulting/desktop-ai/issues/104) (outline JSON), [#105](https://github.com/uiuc-cube-consulting/desktop-ai/issues/105) (template filling), [#106](https://github.com/uiuc-cube-consulting/desktop-ai/issues/106) (preview/edit UI), [#107](https://github.com/uiuc-cube-consulting/desktop-ai/issues/107) (grounding). Needs the CUBE template file |
+| 31 | [`31-chat-attachments`](31-chat-attachments/SPEC.md) | Drag PDF/DOCX/PPTX/XLSX/TXT/MD files into a chat; read on the laptop, only the file's name/type/size saved | Unassigned | Issue [#108](https://github.com/uiuc-cube-consulting/desktop-ai/issues/108) |
+
+Not-yet-committed ideas live in issues labelled [`idea`](https://github.com/uiuc-cube-consulting/desktop-ai/issues?q=is%3Aopen+label%3Aidea), and get a folder here once accepted.
 
 ## Status values
 

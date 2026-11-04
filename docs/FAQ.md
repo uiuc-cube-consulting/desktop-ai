@@ -5,7 +5,8 @@
 The AI runs on your laptop; no questions or files are sent to an AI company.
 Chats, pasted text, answers and short source snippets are saved in CUBE's shared
 database, so check your client's agreement and treat chats like shared project
-documents. See [exactly what leaves the laptop](PRIVACY.md).
+documents. See [what's private and what's shared](WHATS_SHARED.md), and
+[exactly what leaves the laptop](PRIVACY.md).
 
 ## Why does Google say the app isn't verified?
 

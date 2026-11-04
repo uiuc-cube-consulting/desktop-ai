@@ -10,7 +10,7 @@ About 20 minutes, most of it waiting for a download. You'll need:
 
 ## Why it's private
 
-The AI runs **on your laptop**, so your questions and client files are never sent to an AI company. Your chats and project notes are shared with your project team through CUBE's database. Drive files are read on your laptop with your own Google permissions and are never uploaded. Details: [PRIVACY.md](PRIVACY.md).
+The AI runs **on your laptop**, so your questions and client files are never sent to an AI company. Your chats and project notes are shared with your project team through CUBE's database. Drive files are read on your laptop with your own Google permissions and are never uploaded. Start with [what's private and what's shared](WHATS_SHARED.md); technical details: [PRIVACY.md](PRIVACY.md).
 
 ---
 

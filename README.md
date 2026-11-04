@@ -348,3 +348,4 @@ docs/                        architecture, access model, privacy, releasing, ...
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Why things are the way they are |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | More problems and fixes |
 | [docs/INSTALL.md](docs/INSTALL.md) | Installing a release (for members, not developers) |
+| [docs/FAQ.md](docs/FAQ.md) | Member FAQ: sign-in, sharing, models, sources, updates |

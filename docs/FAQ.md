@@ -72,5 +72,4 @@ separate, so removing CUBE does not remove them or delete your shared chats.
 Start with your PM or an exec for membership, Google tester access or the right
 project folder. For an app problem, share the app version, operating system and
 error message with CUBE's tech team—never client text or private screenshots.
-See [Troubleshooting](TROUBLESHOOTING.md); the launch help contact in
-[INSTALL.md](INSTALL.md) still needs a maintainer to fill it in.
+See [Troubleshooting](TROUBLESHOOTING.md) for common fixes.

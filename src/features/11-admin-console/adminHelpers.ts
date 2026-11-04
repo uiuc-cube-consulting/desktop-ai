@@ -1,6 +1,6 @@
 // Pure helpers for the admin console: parsing what execs paste, validating config values,
 // and turning database errors into sentences. No Supabase calls here (see adminApi.ts).
-import { parseConfig, type AppConfig } from '@/lib/config';
+import { parseAllowedModels, parseConfig, type AppConfig } from '@/lib/config';
 
 /** Drive folder IDs are long URL-safe strings (shared drives start with 0A…). */
 const FOLDER_ID_RE = /^[A-Za-z0-9_-]{10,}$/;
@@ -57,7 +57,7 @@ export interface ConfigField {
   field: keyof AppConfig;
   label: string;
   help: string;
-  kind: 'model' | 'number' | 'version';
+  kind: 'model' | 'models' | 'number' | 'version';
   warning?: string;
 }
 
@@ -76,6 +76,13 @@ export const CONFIG_FIELDS: ConfigField[] = [
     label: 'Chat model (small laptops)',
     help: 'Used on laptops with less memory than the cut-off below.',
     kind: 'model',
+  },
+  {
+    key: 'chat_models_allowed',
+    field: 'chatModelsAllowed',
+    label: 'Extra chat models',
+    help: 'Other models people may pick in Settings → Local AI, separated by commas. Leave empty to offer only the two above. A laptop only downloads one when its user picks it.',
+    kind: 'models',
   },
   {
     key: 'small_model_max_ram_gb',
@@ -123,8 +130,17 @@ export const CONFIG_FIELDS: ConfigField[] = [
 export function validateConfigValue(
   f: ConfigField,
   input: string,
-): { ok: true; value: string | number } | { ok: false; error: string } {
+): { ok: true; value: string | number | string[] } | { ok: false; error: string } {
   const raw = input.trim();
+  if (f.kind === 'models') {
+    const items = [...new Set(raw.split(/[\s,]+/).filter(Boolean))];
+    const parsed = parseAllowedModels(items);
+    if (parsed && parsed.length === items.length) return { ok: true, value: parsed };
+    return {
+      ok: false,
+      error: 'List exact Ollama tags separated by commas, like qwen3:14b, gemma3:4b (at most 10).',
+    };
+  }
   const value = f.kind === 'number' ? Number(raw) : raw;
   const parsed = parseConfig([{ key: f.key, value }]);
   if (raw !== '' && parsed[f.field] === value) return { ok: true, value };

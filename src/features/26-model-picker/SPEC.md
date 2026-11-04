@@ -1,6 +1,6 @@
 # 26 · Model picker & performance mode
 
-> Status: **Not started** · Issue #16 · Labels: `type: feature`, `area: desktop`, `area: ui`, `difficulty: easy`
+> Status: **Built**. See README.md and INTEGRATION.md · Issue #16 · Labels: `type: feature`, `area: desktop`, `area: ui`, `difficulty: easy`
 
 ## Problem
 On busy laptops the 8B model can be slow; on strong ones people may want a bigger model execs have approved.
@@ -12,11 +12,11 @@ Let users switch between the configured models (e.g. 8B for quality, 4B for spee
 As a consultant on battery, I want to switch to the fast model for quick drafting.
 
 ## Acceptance criteria
-- [ ] Settings: model dropdown listing only models from `app_config` (`chat_model`, `chat_model_small`, plus an optional `chat_models_allowed` array key)
-- [ ] Choice stored locally (localStorage is fine: not sensitive); default stays RAM-based
-- [ ] Picking a model that isn't downloaded offers to download it with progress
-- [ ] Tokens/sec shown (already computed: `ChatStats.tokensPerSecond`) in Settings as a recent average
-- [ ] `parseConfig` validates the new key
+- [x] Settings: model dropdown listing only models from `app_config` (`chat_model`, `chat_model_small`, plus an optional `chat_models_allowed` array key)
+- [x] Choice stored locally (localStorage is fine: not sensitive); default stays RAM-based
+- [x] Picking a model that isn't downloaded offers to download it with progress
+- [x] Tokens/sec shown (already computed: `ChatStats.tokensPerSecond`) in Settings as a recent average
+- [x] `parseConfig` validates the new key
 
 ## Files you'll likely touch
 - `src/features/06-setup-and-models/SettingsPage.tsx, useBackgroundModelSync.ts`

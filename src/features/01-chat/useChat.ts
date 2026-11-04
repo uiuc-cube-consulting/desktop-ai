@@ -17,6 +17,7 @@ import {
 import { inBackground, indexExchange } from '../02-rag/indexer';
 import { DriveClient } from '../03-drive-search/driveClient';
 import type { DriveSearchDeps } from '../03-drive-search/driveSearch';
+import { recordTokensPerSecond } from '../26-model-picker/perfStats';
 import {
   addMessage,
   createChat,
@@ -157,6 +158,8 @@ export function useChat(opts: {
         });
         text = res.text;
         setTokensPerSecond(res.stats.tokensPerSecond);
+        // Feeds the "Recent speed" average in Settings (#16).
+        recordTokensPerSecond(opts.chatModel, res.stats.tokensPerSecond);
       } catch (e) {
         if (ctrl.signal.aborted) stopped = true;
         else throw e;

@@ -6,7 +6,7 @@ chats are shared project records.
 
 ## Processed on your laptop
 
-- The AI model, your questions while the AI answers, and the Drive text it reads.
+- The AI model. It reads your question and the Drive text on your laptop; neither is sent to an AI company.
 - A local cache of extracted Drive text; clear it in Settings → Clear Drive cache.
 - Your saved sign-in details, protected by your computer's credential store.
 

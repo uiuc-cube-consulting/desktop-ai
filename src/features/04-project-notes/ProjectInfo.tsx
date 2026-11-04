@@ -2,6 +2,7 @@
 // edit; everyone else who can see the project reads. The database enforces the same rule.
 import { FolderOpen, Lock, NotebookPen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { CollapsibleText } from '@/components/CollapsibleText';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
@@ -91,7 +92,9 @@ function NoteEditor({
         rows={10}
         aria-label="Note body"
         placeholder={CATEGORIES.find((c) => c.value === d.category)?.hint || 'Markdown supported'}
-        className="font-mono text-ui"
+        // A fixed, larger area that scrolls inside, instead of growing with the note (#90).
+        autoGrow={false}
+        className="h-80 resize-y font-mono text-ui"
         value={d.body}
         onChange={(e) => setD({ ...d, body: e.target.value })}
       />
@@ -300,7 +303,9 @@ export function ProjectInfo({ project }: { project: Project }) {
                         </div>
                       )}
                     </div>
-                    <Markdown text={n.body} />
+                    <CollapsibleText lines={16}>
+                      <Markdown text={n.body} />
+                    </CollapsibleText>
                     <div className="mt-3 text-[11px] text-muted">
                       Updated{' '}
                       <time dateTime={n.updated_at} title={new Date(n.updated_at).toLocaleString()}>

@@ -1,12 +1,13 @@
 // App-wide session state: who is signed in, their profile, memberships, the projects they
 // can see, and remote config. Loaded once after sign-in; refresh() reloads it.
-import type { Session } from '@supabase/supabase-js';
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -43,6 +44,34 @@ export function useSession(): SessionState {
 
 const noAccess = computeAccess({ isExec: false, memberships: [] });
 
+/**
+ * What to do with an auth event, given the user whose data is already loaded.
+ *
+ * auth-js re-emits SIGNED_IN for the same user every time the window becomes visible again
+ * (GoTrueClient._recoverAndRefresh). Treating that as a fresh sign-in showed the full-screen
+ * loader, which unmounted the app and dropped you on Home (#88). Only a different user is a
+ * real sign-in; anything for the same user just updates the session or reloads quietly.
+ */
+export function authEventAction(
+  event: AuthChangeEvent,
+  loadedUserId: string | null,
+  next: Session | null,
+): 'ignore' | 'update' | 'reload' | 'background-reload' {
+  const sameUser = Boolean(next && loadedUserId === next.user.id);
+  switch (event) {
+    case 'TOKEN_REFRESHED':
+      return 'update';
+    case 'SIGNED_IN':
+      return sameUser ? 'update' : 'reload';
+    case 'USER_UPDATED':
+      return sameUser ? 'background-reload' : 'reload';
+    case 'SIGNED_OUT':
+      return 'reload';
+    default:
+      return 'ignore';
+  }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -54,7 +83,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // `background` reloads without the full-screen "Loading your projects…" state, so the
   // current page stays open (e.g. after an exec changes projects in Admin).
+  // Whose profile/projects are loaded (or loading). Only a change of user shows the loader.
+  const loadedUserId = useRef<string | null>(null);
+
   const load = useCallback(async (s: Session | null, background = false) => {
+    loadedUserId.current = s?.user.id ?? null;
     setSession(s);
     if (!s) {
       setProfile(null);
@@ -99,9 +132,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => load(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      // Token refreshes don't change who you are; avoid reloading everything.
-      if (event === 'TOKEN_REFRESHED') return setSession(s);
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') void load(s);
+      const action = authEventAction(event, loadedUserId.current, s);
+      if (action === 'update') setSession(s);
+      else if (action === 'reload') void load(s);
+      else if (action === 'background-reload') void load(s, true);
     });
     return () => sub.subscription.unsubscribe();
   }, [load]);

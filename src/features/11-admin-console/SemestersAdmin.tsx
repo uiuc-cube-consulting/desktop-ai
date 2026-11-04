@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -131,42 +132,43 @@ export function SemestersAdmin() {
           </DialogHeader>
           {draft && (
             <form
-              className="space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 void save();
               }}
             >
-              <label className="block space-y-1">
-                <span className="text-ui font-semibold">Name</span>
-                <Input
-                  value={draft.name}
-                  placeholder="Spring 2027"
-                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                  required
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
+              <DialogBody className="space-y-3">
                 <label className="block space-y-1">
-                  <span className="text-ui font-semibold">Starts</span>
+                  <span className="text-ui font-semibold">Name</span>
                   <Input
-                    type="date"
-                    value={draft.starts_on}
-                    onChange={(e) => setDraft({ ...draft, starts_on: e.target.value })}
+                    value={draft.name}
+                    placeholder="Spring 2027"
+                    onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                     required
                   />
                 </label>
-                <label className="block space-y-1">
-                  <span className="text-ui font-semibold">Ends</span>
-                  <Input
-                    type="date"
-                    value={draft.ends_on}
-                    onChange={(e) => setDraft({ ...draft, ends_on: e.target.value })}
-                    required
-                  />
-                </label>
-              </div>
-              {formError && <ErrorState title="Couldn’t save" description={formError} />}
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block space-y-1">
+                    <span className="text-ui font-semibold">Starts</span>
+                    <Input
+                      type="date"
+                      value={draft.starts_on}
+                      onChange={(e) => setDraft({ ...draft, starts_on: e.target.value })}
+                      required
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-ui font-semibold">Ends</span>
+                    <Input
+                      type="date"
+                      value={draft.ends_on}
+                      onChange={(e) => setDraft({ ...draft, ends_on: e.target.value })}
+                      required
+                    />
+                  </label>
+                </div>
+                {formError && <ErrorState title="Couldn’t save" description={formError} />}
+              </DialogBody>
               <DialogFooter>
                 <Button type="button" onClick={() => setDraft(null)}>
                   Cancel

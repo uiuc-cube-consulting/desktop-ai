@@ -22,14 +22,19 @@ export function appEnv(env: { VITE_APP_ENV?: string; VITE_SUPABASE_URL?: string 
 }
 
 /**
- * The email/password form for seeded users. Only against a local Supabase, whatever the env
- * files say: hosted projects have email sign-in turned off, and the form would only confuse.
+ * The email/password form for seeded users. Only in development builds (`npm run dev` /
+ * `npm run tauri dev`) against a local Supabase, whatever the env files say: a release build
+ * (`npm run tauri build`, CI) never shows it, even if `.env.local` sets the flag, and hosted
+ * projects have email sign-in turned off anyway.
  */
 export function devLoginEnabled(env: {
+  DEV?: boolean;
   VITE_ENABLE_DEV_LOGIN?: string;
   VITE_SUPABASE_URL?: string;
 }): boolean {
-  return env.VITE_ENABLE_DEV_LOGIN === 'true' && isLocalUrl(env.VITE_SUPABASE_URL);
+  return (
+    env.DEV === true && env.VITE_ENABLE_DEV_LOGIN === 'true' && isLocalUrl(env.VITE_SUPABASE_URL)
+  );
 }
 
 export const APP_ENV: AppEnv = appEnv(import.meta.env);

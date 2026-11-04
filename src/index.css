@@ -31,6 +31,14 @@
     height: 100%;
   }
 
+  /* The window itself never scrolls; panes inside it do. Without this, an absolutely
+     positioned helper deep in a pane (Radix Select's hidden <select>) could stick out below
+     the window and let the whole app scroll. Dialogs and toasts render outside #root. */
+  #root {
+    position: relative;
+    overflow: hidden;
+  }
+
   * {
     @apply border-border;
   }
@@ -38,6 +46,10 @@
   body {
     @apply bg-background font-sans text-sm text-fg antialiased;
     font-feature-settings: 'ss01';
+    /* Long URLs, file names and emails wrap instead of stretching layouts. `anywhere` (not
+       `break-word`) also lets flex and grid items shrink below the longest word. Use
+       `truncate` where one line is wanted; the full text then shows on hover. */
+    overflow-wrap: anywhere;
   }
 
   /* One consistent, visible keyboard focus ring everywhere (gold). */

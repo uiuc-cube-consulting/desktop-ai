@@ -3,6 +3,7 @@ import { RoleBadge, type RoleKind } from '@/components/RoleBadge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -35,7 +36,7 @@ export function NewChatPicker({
             project’s notes, chats and Drive folder.
           </DialogDescription>
         </DialogHeader>
-        <div className="-mx-1 max-h-[50vh] space-y-1 overflow-y-auto px-1">
+        <DialogBody className="space-y-1">
           {projects.map((p) => (
             <button
               type="button"
@@ -70,7 +71,7 @@ export function NewChatPicker({
               <ChevronRight className="size-4 text-muted group-hover:text-fg" aria-hidden />
             </button>
           )}
-        </div>
+        </DialogBody>
         <DialogFooter>
           <Button onClick={onClose}>Cancel</Button>
         </DialogFooter>

@@ -257,7 +257,7 @@ export function ChatView({
           projectId={projectId}
           projectName={project?.name ?? null}
           disabled={!chat && !draftProjectId && !access.canCreateCrossProjectChat}
-          onSend={(t) => void c.send(t)}
+          onSend={(t, attachments) => void c.send(t, attachments)}
           onStop={c.stop}
         />
       )}

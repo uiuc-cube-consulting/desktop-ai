@@ -3,6 +3,9 @@
 // `fetch` is injectable so tests can run without a real Ollama.
 import { appFetch, type Fetch } from './http';
 
+/** The model's context window, in tokens. Prompt budgets in 02-rag/buildPrompt.ts assume it. */
+export const DEFAULT_NUM_CTX = 8192;
+
 export const DEFAULT_OLLAMA_URL = 'http://localhost:11434';
 
 export interface ChatMessage {
@@ -127,7 +130,7 @@ export class OllamaClient {
         messages: opts.messages,
         stream: true,
         think: false,
-        options: { num_ctx: opts.numCtx ?? 8192 },
+        options: { num_ctx: opts.numCtx ?? DEFAULT_NUM_CTX },
       }),
       signal: opts.signal,
     });

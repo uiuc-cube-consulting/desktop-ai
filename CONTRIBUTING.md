@@ -2,34 +2,47 @@
 
 Thanks for helping build CUBE Desktop AI. This page covers how work gets picked up, reviewed and merged.
 
-## How to pick up work
+We work on **features**: each open issue is one feature, written with what it is, why it matters, acceptance criteria and a link to its `SPEC.md`. Small bugs and chores don't get their own issues; fix them in a PR, or note them in [docs/MAINTAINER_TODO.md](docs/MAINTAINER_TODO.md) if they're ops work for a maintainer.
 
-**You don't need to code to help.** Testing (`type: testing`) and docs (`type: docs`) issues are written as step-by-step checklists. Look for **`no code needed`**.
+## 1. Pick up a feature
 
-1. **Look at the board:** [Desktop AI project board](https://github.com/orgs/uiuc-cube-consulting/projects/1). Start with the **v1.0 Launch** view and take any card in **To do**. New to the codebase? Filter by `good first issue`.
-2. **Comment "I'll take this"** on the issue. A maintainer assigns you, or assign yourself if you can. One person per issue. If someone's already assigned, pick another (or ask them if they want help).
-3. **Drag your card to In progress** when you start. Nothing moves it for you.
-4. **Do the work:**
-   - *Code or docs:* open a pull request whose description says **`Closes #N`** (N = the issue number), and move the card to **In review**. Merging closes the issue and the card moves to **Done** on its own.
-   - *Testing:* tick the boxes in the issue, leave a comment with what you found, and file a **Test report** (New issue → Test report) for each problem. Then move the card to **In review** so a maintainer can check the results and close it.
-5. **Questions?** Ask in the issue itself, so the answer helps the next person. For anything urgent before launch, ping the maintainer (@recalculator) in CUBE's tech Slack channel.
+1. **Open the board:** [Desktop AI project board](https://github.com/orgs/uiuc-cube-consulting/projects/1). It only shows feature issues, in four columns: **To do**, **In progress**, **In review**, **Done**.
+2. **Pick a card in To do.** The `difficulty: easy / medium / hard` label tells you the size. Read the issue and its `SPEC.md` (in `src/features/<nn>-<name>/`): it has the acceptance criteria, the files you'll touch and the gotchas.
+3. **Comment "I'll take this"** on the issue. A maintainer assigns you (or assign yourself). One person per feature; if it's taken, ask the assignee whether they want help.
+4. **Move the card to In progress** when you start. Nothing moves it for you.
+5. **Open a PR** whose description says **`Closes #N`**, and move the card to **In review**. Big features can land in several PRs: use `Part of #N` until the last one.
+6. **Merging closes the issue** and the card moves to **Done** on its own.
+
+Issues labelled `needs decision` are waiting on an exec. Don't start coding until the decision is written into the issue.
+
+**Questions?** Ask in the issue, so the answer helps the next person.
+
+## Propose a new feature
+
+- **Open a feature request** (New issue → **Feature request**): the problem, who has it, your proposed solution and what it touches (access rules, privacy, schema). A maintainer turns accepted requests into a feature issue with a `SPEC.md` and puts it on the board.
+- Or **DM Ayaan** (@recalculator) if you're not sure it's worth an issue yet.
+
+## Feature folders
+
+Each feature lives in `src/features/<nn>-<name>/`, numbered in the order it was planned, with three docs:
+
+| File | What it holds |
+|---|---|
+| `SPEC.md` | Written before the code: the goal, user stories, acceptance criteria, files to touch, gotchas, and a **What's left** list kept current as work lands. |
+| `README.md` | Written with the code: what the feature does today and how to use or test it. |
+| `INTEGRATION.md` | What this feature exports, what it imports from other features or `src/lib`, and which files outside its folder it changes. |
+
+[`src/features/README.md`](src/features/README.md) is the roadmap: every feature, its owner and status. Update your row when you pick up or finish a feature.
 
 Never paste client material, real client names, or screenshots of client documents into issues or PRs.
 
 ---
 
-## 1. Pick an issue
-
-1. Browse [open issues](https://github.com/uiuc-cube-consulting/desktop-ai/issues). New here? Filter by `good first issue`.
-2. Every feature issue links to a `SPEC.md` in `src/features/<nn>-<name>/`. Read it first. It lists acceptance criteria, files you'll touch, and gotchas.
-3. Comment "I'll take this" and get assigned (see **How to pick up work** above). One person per issue. Ask in the issue if anything in the spec is unclear.
-4. Issues labelled `needs decision` are blocked on an exec decision. Don't start coding them until the decision is written into the issue.
-
 ## 2. Branch
 
 ```
-feat/123-short-name      new feature (123 = issue number)
-fix/123-short-name       bug fix
+feat/123-short-name      feature work (123 = the feature issue)
+fix/short-name           bug fix (add the issue number if there is one)
 docs/123-short-name      docs only
 chore/123-short-name     tooling, deps, CI
 ```
@@ -55,23 +68,25 @@ npm run typecheck
 npm run lint            # ESLint + Prettier (npm run format fixes formatting)
 npm test                # Vitest, no network needed
 npm run test:db         # pgTAP RLS tests (needs `supabase start`)
+npm run test:e2e        # Playwright layout checks (first run: npx playwright install webkit chromium)
 npm run check:secrets   # also runs automatically before every commit
 ```
 
-CI runs all of these on every PR, plus `cargo clippy` and a check that `src/lib/database.types.ts` matches the migrations.
+CI runs all of these on every PR, plus `cargo clippy`, a Windows build, and a check that `src/lib/database.types.ts` matches the migrations.
 
 ## 5. Open a PR
 
 Fill in the PR template. The checklist:
 
-- [ ] Linked the issue (`Closes #123`)
-- [ ] Tests added or updated (Vitest for TS logic; pgTAP for anything touching the database)
-- [ ] `npm run typecheck && npm run lint && npm test` pass locally
-- [ ] Migrations are **new files** (never edit a migration that's already on `main`), and types are regenerated
-- [ ] Feature folder docs updated (`README.md`, `SPEC.md` "What's left", `INTEGRATION.md`)
-- [ ] `src/features/README.md` status updated
-- [ ] **UI changes:** built from existing components and tokens, with before/after screenshots (see below)
+- [ ] Linked the feature issue (`Closes #N`, or `Part of #N` for one of several PRs)
+- [ ] `npm run typecheck && npm run lint && npm test` pass locally, and `npm run test:db` if you touched `supabase/`
+- [ ] Tests added or updated: Vitest for TS logic; pgTAP for anything touching the database, proving what's **allowed and denied**
+- [ ] Migrations are **new files** (never edit a migration that's already on `main`), and `npm run db:types` output is committed
+- [ ] Nothing new leaves the laptop, or [docs/PRIVACY.md](docs/PRIVACY.md) is updated and a tech lead is tagged
+- [ ] Feature folder docs updated (`SPEC.md` "What's left", `README.md`, `INTEGRATION.md`) and your row in `src/features/README.md`
+- [ ] **UI changes:** built from existing components and tokens, loading/empty/error states, long text checked (see [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md#long-content)), before/after screenshots at 1280×800
 - [ ] No secrets, no client data, no real names in seed/test data
+- [ ] Non-obvious choices recorded in [docs/DECISIONS.md](docs/DECISIONS.md)
 
 ## 6. The rules that matter most
 
@@ -104,7 +119,7 @@ Read [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md) (five minutes) and open the 
 
 ## 8. Code layout conventions
 
-- Each feature lives in `src/features/<nn>-<name>/` with `README.md`, `SPEC.md` and `INTEGRATION.md`.
+- Each feature lives in `src/features/<nn>-<name>/` (see **Feature folders** above).
 - Shared code goes in `src/lib/`. Don't import one feature's internals from another unless `INTEGRATION.md` says so.
 - Keep pure logic (parsing, scoring, formatting) in plain `.ts` files with tests. Keep React components thin.
 - Inject `fetch` / clients into anything that talks to the network so it can be tested offline (see `src/test/fakes.ts`).

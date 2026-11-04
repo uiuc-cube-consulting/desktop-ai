@@ -60,7 +60,7 @@ The workflow checks that all of these are set for the tag's environment before b
 
 ### 3. Supabase bucket
 
-A **public** bucket named `app-releases` in that environment's Supabase project (SETUP.md, Part B).
+A **public** bucket named `app-releases` in that environment's Supabase project (SETUP.md, "One-time setup of a hosted environment").
 
 ## Cutting a release
 

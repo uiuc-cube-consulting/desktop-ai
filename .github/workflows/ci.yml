@@ -28,6 +28,27 @@ jobs:
         run: npm test
       - run: npm run build
 
+  e2e:
+    name: Layout checks (Playwright, WebKit + Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install browsers
+        run: npx playwright install --with-deps webkit chromium
+      - name: Long content fits the window (gallery at 1280x800)
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results
+          retention-days: 7
+
   rust:
     name: Rust (cargo check + clippy)
     runs-on: ubuntu-latest

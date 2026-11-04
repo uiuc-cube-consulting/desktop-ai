@@ -9,3 +9,5 @@ supabase/.branches
 *.sql
 *.yml
 *.yaml
+test-results
+playwright-report

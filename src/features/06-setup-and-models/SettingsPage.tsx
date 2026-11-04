@@ -1,5 +1,5 @@
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { Compass, Download, HardDrive, LogOut, RefreshCw, Trash2 } from 'lucide-react';
+import { Compass, Download, LogOut, RefreshCw, Trash2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorState } from '@/components/ErrorState';
@@ -25,6 +25,7 @@ import { textCache } from '@/lib/native';
 import { ollama, sameModel } from '@/lib/ollama';
 import { useSession } from '@/lib/session';
 import { APP_VERSION } from '@/lib/version';
+import { CubeMark } from '@/components/Logo';
 import { clearFolderTreeCache } from '../03-drive-search/driveSearch';
 import { formatBytes, modelDownloadBytes } from '../26-model-picker/modelSize';
 import { recentTokensPerSecond } from '../26-model-picker/perfStats';
@@ -405,7 +406,7 @@ export function SettingsPage({
         >
           <Row label="Version">
             <span className="inline-flex items-center gap-1.5">
-              <HardDrive className="size-3.5 text-muted" aria-hidden />
+              <CubeMark className="size-3.5" />
               CUBE Desktop AI {APP_VERSION}
             </span>
           </Row>

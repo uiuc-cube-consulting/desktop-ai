@@ -420,9 +420,9 @@ function Shell() {
           title="Supabase isn’t configured"
           description={
             <>
-              Copy <code>.env.example</code> to <code>.env</code>, fill in{' '}
+              Copy <code>.env.example</code> to <code>.env.local</code>, fill in{' '}
               <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>, and restart.
-              See SETUP.md.
+              See the README, “Configure”.
             </>
           }
         />

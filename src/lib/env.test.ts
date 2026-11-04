@@ -15,20 +15,17 @@ describe('isLocalUrl', () => {
 });
 
 describe('devLoginEnabled', () => {
-  it('needs both the flag and a local Supabase', () => {
+  const local = { VITE_ENABLE_DEV_LOGIN: 'true', VITE_SUPABASE_URL: 'http://127.0.0.1:54321' };
+  it('needs a dev build, the flag and a local Supabase', () => {
+    expect(devLoginEnabled({ DEV: true, ...local })).toBe(true);
     expect(
-      devLoginEnabled({
-        VITE_ENABLE_DEV_LOGIN: 'true',
-        VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
-      }),
-    ).toBe(true);
-    expect(
-      devLoginEnabled({
-        VITE_ENABLE_DEV_LOGIN: 'true',
-        VITE_SUPABASE_URL: 'https://x.supabase.co',
-      }),
+      devLoginEnabled({ ...local, DEV: true, VITE_SUPABASE_URL: 'https://x.supabase.co' }),
     ).toBe(false);
-    expect(devLoginEnabled({ VITE_SUPABASE_URL: 'http://127.0.0.1:54321' })).toBe(false);
+    expect(devLoginEnabled({ DEV: true, VITE_SUPABASE_URL: 'http://127.0.0.1:54321' })).toBe(false);
+  });
+  it('never appears in a release build, even with the flag set in .env.local', () => {
+    expect(devLoginEnabled({ DEV: false, ...local })).toBe(false);
+    expect(devLoginEnabled(local)).toBe(false);
   });
 });
 

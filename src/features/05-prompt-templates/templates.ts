@@ -12,11 +12,14 @@ export function extractPlaceholders(body: string): string[] {
   return seen;
 }
 
-/** Replace every {{name}} with its value. Missing values are left as {{name}} so they're visible. */
+/** What a field left blank becomes, so raw {{braces}} never reach the message or the model. */
+export const BLANK_FIELD = '(not specified)';
+
+/** Replace every {{name}} with its value; blank or missing values become BLANK_FIELD. */
 export function fillTemplate(body: string, values: Record<string, string>): string {
-  return body.replace(PLACEHOLDER, (whole, name: string) => {
-    const v = values[name];
-    return v != null && v.trim() !== '' ? v : whole;
+  return body.replace(PLACEHOLDER, (_whole, name: string) => {
+    const v = values[name]?.trim();
+    return v ? v : BLANK_FIELD;
   });
 }
 

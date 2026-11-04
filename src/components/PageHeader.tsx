@@ -24,8 +24,9 @@ export function PageHeader({
     <header className={cn('border-b border-border px-6 pt-5', !children && 'pb-4', className)}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
+          {/* The header never grows with its text, so the tabs and page below stay reachable. */}
           {eyebrow && (
-            <div className="mb-1 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
+            <div className="mb-1 truncate text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
               {eyebrow}
             </div>
           )}
@@ -33,7 +34,7 @@ export function PageHeader({
             <h1 className="truncate text-xl font-bold tracking-tight">{title}</h1>
             {badges}
           </div>
-          {description && <div className="mt-1 text-ui text-muted">{description}</div>}
+          {description && <div className="mt-1 line-clamp-2 text-ui text-muted">{description}</div>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>

@@ -75,6 +75,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Source } from '@/lib/types';
+import { LongContent } from './LongContent';
 
 const TOKENS: [string, string][] = [
   ['--bg', 'bg-background'],
@@ -211,6 +212,7 @@ const NAV = [
   ['states', 'Empty / error / loading'],
   ['overlays', 'Overlays'],
   ['misc', 'Everything else'],
+  ['long', 'Long content'],
 ] as const;
 
 export function UiGallery() {
@@ -702,6 +704,10 @@ export function UiGallery() {
                 <span className="text-xs">lucide-react only</span>
               </span>
             </Row>
+          </Section>
+
+          <Section id="long" title="Long content">
+            <LongContent />
           </Section>
         </main>
       </div>

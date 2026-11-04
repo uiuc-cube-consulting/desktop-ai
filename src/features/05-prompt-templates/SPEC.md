@@ -9,7 +9,7 @@ One keystroke to a vetted template, with a form for the blanks.
 ## Scope (built)
 - `/` at the start of the composer opens the menu. Text after the slash filters by title or description. Esc closes.
 - Placeholders: `{{name}}` (letters, digits, space, `_`, `-`). Unique, in order of appearance. Names like notes/points/context/details get a textarea.
-- Unfilled placeholders stay visible as `{{name}}`.
+- Fields left blank are filled in as "(not specified)", so raw `{{name}}` never reaches the message or the model. The form says blank fields are fine.
 - Starter templates: meeting notes → action items, client email draft, market sizing outline, competitive analysis / SWOT, slide deck outline.
 
 ## Data model

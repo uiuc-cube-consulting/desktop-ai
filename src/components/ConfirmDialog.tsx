@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -33,8 +34,12 @@ export function ConfirmDialog({
       <DialogContent className="sm:max-w-md" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
+        {description && (
+          <DialogBody>
+            <DialogDescription>{description}</DialogDescription>
+          </DialogBody>
+        )}
         <DialogFooter>
           <Button onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button

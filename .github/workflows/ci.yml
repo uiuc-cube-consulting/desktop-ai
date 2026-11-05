@@ -31,7 +31,11 @@ jobs:
   e2e:
     name: Layout checks (Playwright, WebKit + Chromium)
     runs-on: ubuntu-latest
-    # The browser download occasionally stalls; fail fast instead of running for 6 hours.
+    # Playwright's image has the browsers and their system libraries, so the job doesn't
+    # depend on apt mirrors (which have stalled for 20+ min). Keep the tag in step with the
+    # @playwright/test version in package-lock.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -40,8 +44,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Install browsers
-        run: npx playwright install --with-deps webkit chromium
       - name: Long content fits the window (gallery at 1280x800)
         run: npm run test:e2e
       - uses: actions/upload-artifact@v4

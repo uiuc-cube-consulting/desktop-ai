@@ -1,0 +1,38 @@
+name: 💡 Feature idea
+description: Something the app should do for CUBE members. Rough ideas welcome.
+title: "Idea: "
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! A rough idea is fine: a maintainer will turn good ones into a feature issue with a spec.
+        **Don't paste client material, client names or screenshots of client documents.**
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What's slow, hard or impossible today?
+      placeholder: Every final presentation, I rebuild the deck by hand from the chat...
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who it helps
+      description: Consultants, SCs, PMs, execs? How often do they hit this?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A concrete moment when you'd use it, and what the app would do.
+      placeholder: Before the Acme check-in I'd ask "..." and get ...
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else (optional)
+      description: Ideas for how it could work, similar tools, or concerns (privacy, who can see what).

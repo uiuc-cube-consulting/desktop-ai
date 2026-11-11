@@ -271,3 +271,18 @@ The redesign was meant to be visual only. These are the places where something v
 **Why:** At 1280×800 with a 2,000-line transcript, a long project description pushed the Project page's tabs and notes out of reach. A long URL in an answer or note widened the chat to ~2,400px and pushed the notes column off the left edge, and a 2,000-line message or quote rendered at full length. Radix Select's hidden `<select>` near the bottom of a long Admin page made the whole app scroll by a few pixels. Fixing each screen separately would miss the next one.
 **Why `anywhere` and not `break-word`:** only `anywhere` lowers an element's min-content width, which is what lets flex and grid items shrink below the longest word instead of stretching their container.
 **Checked by:** `e2e/long-content.spec.ts` (Playwright, WebKit for macOS and Chromium for Windows' WebView2). It loads the gallery's "Long content" section at 1280×800 and fails if anything widens the page, hides text with no way to reach it, or if a dialog, text area or toast doesn't fit and scroll. `npm run test:e2e`, and a CI job.
+
+## 2026-11-11: Chat file attachments use `<input type="file">` instead of tauri-plugin-dialog (#108)
+
+**Decision:** The file picker uses a hidden `<input type="file" multiple accept="...">` element in the Composer, not `tauri-plugin-dialog`'s `open()` call.
+**Why:** `tauri-plugin-dialog` is not listed in `Cargo.toml` or `package.json`. Adding a Rust plugin for a one-call use case requires a Cargo rebuild, a new Tauri permission, and a Rust code change. The HTML input element is fully supported in Tauri's WebView on all platforms, provides `File` objects with `arrayBuffer()` and `text()` exactly as a web browser does, and allows the same multi-select and `accept=` filtering. If drag-and-drop to the native OS picker is ever needed, the plugin can be added then.
+
+## 2026-11-11: File text budget shares the same `maxAttachmentChars` pool as pasted text (#108)
+
+**Decision:** The pasted-text budget is consumed first (pasted items sum to at most `DEFAULT_BUDGET.maxAttachmentChars`). Files then share the remaining chars (`maxAttachmentChars - usedByPaste`). Both pools are separate allocations from the same constant.
+**Why:** Combining them in one pool without ordering would cause an indeterminate mix of truncated pastes and truncated files. By giving pasted text priority (it was attached explicitly by typing), users who paste + attach get predictable, deterministic truncation. File users who don't paste get the full budget. The combined warning is surfaced in the Composer before sending.
+
+## 2026-11-11: Session file memory — follow-up messages get all files from the session (#108)
+
+**Decision:** `useChat` keeps a `msgFilesRef: Map<string, FileContext[]>` that maps each user-message ID to its file contexts. When a new message is sent or regenerated, the full flat list of all session file contexts is passed to `answer()`.
+**Why:** The DB only stores name/mime/size (no text). After the first message with a file, the user expects "summarise the third section" to work without re-attaching. We collect all session files so follow-up questions can reference any file attached earlier, as long as the app is still open. On reload the texts are gone; chips show "Not on this laptop". Storing file text in the DB was considered and rejected: file contents can be megabytes, and the privacy rule prohibits it.

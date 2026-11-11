@@ -13,7 +13,7 @@ Use this page to check CUBE Desktop AI against a client NDA. It lists every netw
 | Destination | What's sent | What's never sent |
 |---|---|---|
 | **Ollama on `localhost:11434`** (your laptop) | Prompts, retrieved context, Drive text, text to embed | Nothing leaves the machine |
-| **CUBE's Supabase** (`*.supabase.co`) | Your sign-in token. Chat titles and messages, including text pasted into a message (shown as a "Pasted text" chip). Manual project notes. **Embeddings (vectors) and the text of chat/note chunks.** The question's **vector** for search (not its text). Citation metadata (Drive file name, ID and link, plus a ~240-character snippet). | Drive file contents (beyond that snippet), Drive files themselves, your Google tokens |
+| **CUBE's Supabase** (`*.supabase.co`) | Your sign-in token. Chat titles and messages, including text pasted into a message (shown as a "Pasted text" chip). **For attached files: only the file name, MIME type and size** — never the extracted text. Manual project notes. **Embeddings (vectors) and the text of chat/note chunks.** The question's **vector** for search (not its text). Citation metadata (Drive file name, ID and link, plus a ~240-character snippet). | Drive file contents (beyond that snippet), Drive files themselves, your Google tokens, **attached file text** |
 | **Google OAuth** (`accounts.google.com`, `oauth2.googleapis.com`) | Standard sign-in and token refresh | Prompts, chats |
 | **Google Drive API** (`www.googleapis.com`) | Keyword search queries (2–3 short phrases the local model writes from your question), file IDs to export | Your full question, chats |
 | **Update server** (public Supabase Storage bucket) | A request for `latest.json` and the update file | Anything about you or your data |
@@ -26,6 +26,10 @@ When an answer cites a Drive file, the source card (file name, link and a short 
 ### On assistant answers
 
 Assistant answers are saved like any other message. If an answer summarizes a Drive document, that summary is now in Supabase, visible to the project team. This is intended (it's how the team builds shared knowledge), but consultants should treat chats like any other shared project document. The same goes for long text pasted into the message box (e.g. meeting notes): it's saved with the message and visible to the project team. It isn't embedded for search.
+
+### On attached files (#108)
+
+You can attach PDF, DOCX, PPTX, XLSX, TXT and MD files to a message. The app extracts the file's text on your laptop using Ollama's local model support — the text is passed to the AI but **never sent to Supabase**. Only the file name, MIME type and size are saved with the message so the source card can appear in chat history. If you reload the app, the file text is gone (the chip shows "Not on this laptop"); the answer that used it remains in chat history unchanged. Attached file text is also excluded from the semantic search index (`indexExchange` skips file contexts).
 
 ## What stays only on the laptop
 

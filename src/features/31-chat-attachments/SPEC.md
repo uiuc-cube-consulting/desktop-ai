@@ -1,6 +1,6 @@
 # 31 · Attach documents to a chat
 
-> Status: **Not started** · Issue #108 · Labels: `type: feature`, `area: chat`, `area: desktop`, `difficulty: medium`
+> Status: **In progress** · Issue #108 · Labels: `type: feature`, `area: chat`, `area: desktop`, `difficulty: medium`
 
 ## Problem
 Consultants often have the file on their laptop: a client's PDF, an interview transcript, last year's deck. It isn't in the project's Drive folder (yet). Today the only way to ask about it is to copy and paste its text, which is slow, loses structure, and **saves the whole text to Supabase** as pasted text.
@@ -14,14 +14,18 @@ Drag files into the message box (or use an **Attach** button) to ask about them.
 As a consultant, I want to drop the client's RFP PDF into the chat and ask "what are the evaluation criteria?", without the RFP's text being copied into CUBE's database.
 
 ## Acceptance criteria
-- [ ] **Add files** by dragging onto the composer, or with an **Attach** button that opens a file picker. Supported: PDF, DOCX, PPTX, XLSX, TXT and MD. Each file can be up to 20 MB, and up to 5 files per message.
-- [ ] **Chips:** each file shows as a chip with an icon, name, type and size. It can be removed before sending. While the file is read it shows a reading state, and if the file can't be read it shows an error ("No text found: scanned PDF?"). Long names truncate, per [UI_GUIDELINES](../../../docs/UI_GUIDELINES.md#long-content).
-- [ ] **Reading happens on the laptop.** PDF, DOCX, PPTX and XLSX go through `extract_document`; TXT and MD are read as UTF-8. The text is capped with the same budget as pasted text (`fitAttachments`). A file that's too long is truncated, with a warning saying how much was used.
-- [ ] **The model** gets the file text as a numbered source (`[n] filename (attached)`), so answers cite it and a source card appears.
-- [ ] **Saved to Supabase:** `messages.attachments` gets `{ kind: 'file', name, mime, size }`, with **no text**. The source card snippet for an attached file is **not saved** either: it's shown live, then stored with its name only.
-- [ ] **Later in the chat:** follow-up questions in the same session still use the file. After a reload (or for teammates) the chip shows "Not on this laptop: attach it again to ask about it". The text is kept only in memory for the open chat, never in Supabase or on disk.
-- [ ] [docs/PRIVACY.md](../../../docs/PRIVACY.md) and [docs/WHATS_SHARED.md](../../../docs/WHATS_SHARED.md) explain that attached files are read on the laptop, and that only their name, type and size are shared, plus the answer, which may summarize them.
-- [ ] Tests as below.
+- [x] **Add files** by dragging onto the composer, or with an **Attach** button that opens a file picker. Supported: PDF, DOCX, PPTX, XLSX, TXT and MD. Each file can be up to 20 MB, and up to 5 files per message.
+- [x] **Chips:** each file shows as a chip with an icon, name, type and size. It can be removed before sending. While the file is read it shows a reading state, and if the file can't be read it shows an error ("No text found: scanned PDF?"). Long names truncate, per [UI_GUIDELINES](../../../docs/UI_GUIDELINES.md#long-content).
+- [x] **Reading happens on the laptop.** PDF, DOCX, PPTX and XLSX go through `extract_document`; TXT and MD are read as UTF-8. The text is capped with the same budget as pasted text (`fitAttachments`). A file that's too long is truncated, with a warning saying how much was used.
+- [x] **The model** gets the file text as a numbered source (`[n] filename (attached)`), so answers cite it and a source card appears.
+- [x] **Saved to Supabase:** `messages.attachments` gets `{ kind: 'file', name, mime, size }`, with **no text**. The source card snippet for an attached file is **not saved** either: it's shown live, then stored with its name only.
+- [x] **Later in the chat:** follow-up questions in the same session still use the file. After a reload (or for teammates) the chip shows "Not on this laptop: attach it again to ask about it". The text is kept only in memory for the open chat, never in Supabase or on disk.
+- [x] [docs/PRIVACY.md](../../../docs/PRIVACY.md) and [docs/WHATS_SHARED.md](../../../docs/WHATS_SHARED.md) explain that attached files are read on the laptop, and that only their name, type and size are shared, plus the answer, which may summarize them.
+- [x] Tests as below.
+
+## What's left
+- UI screenshot tests (reading/ready/error/unavailable chips at 1280×800)
+- pgTAP constraint confirming file attachments with a `text` field are rejected at the DB level (optional hardening)
 
 ## Files you'll likely touch
 - `src/features/31-chat-attachments/*`: `fileAttachments.ts` (+ test), `AttachmentChip.tsx`

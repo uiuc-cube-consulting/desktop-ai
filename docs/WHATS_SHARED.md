@@ -17,6 +17,7 @@ phrases to Google to find relevant files.
 ## Saved in CUBE's shared database
 
 - Chat titles, questions and answers, **including long text you paste**.
+- **For attached files: only the file name, type and size** — never the extracted text; it stays on your laptop for the current session only.
 - Project notes and searchable copies of chat and note text.
 - Source-card file names, links and short snippets (about 240 characters).
 - Summaries of Drive documents **when they appear in an answer**.

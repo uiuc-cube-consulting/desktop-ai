@@ -147,7 +147,7 @@ describe('searchDrive with PDF / Word / PowerPoint extraction', () => {
       return 'x';
     });
     const [pdf] = await run();
-    expect(pdf!.source.snippet).toBe(UNREADABLE.tooLarge);
+    expect((pdf!.source as { snippet?: string }).snippet).toBe(UNREADABLE.tooLarge);
     expect(called).toBe(false);
     expect(fetchFn.calls.some((c) => c.url.includes('alt=media'))).toBe(false);
   });
@@ -157,7 +157,7 @@ describe('searchDrive with PDF / Word / PowerPoint extraction', () => {
     const [pdf] = await run();
     expect(pdf!.text).toBe('');
     expect(pdf!.source.kind === 'drive' && pdf!.source.unsupported).toBe(true);
-    expect(pdf!.source.snippet).toBe(UNREADABLE.noText);
+    expect((pdf!.source as { snippet?: string }).snippet).toBe(UNREADABLE.noText);
   });
 
   it('a file that fails to extract becomes a card instead of failing the answer', async () => {
@@ -165,7 +165,7 @@ describe('searchDrive with PDF / Word / PowerPoint extraction', () => {
       throw new Error("Couldn't read this PDF");
     });
     const [pdf] = await run();
-    expect(pdf!.source.snippet).toBe(UNREADABLE.broken);
+    expect((pdf!.source as { snippet?: string }).snippet).toBe(UNREADABLE.broken);
     expect(cache.size).toBe(0); // not cached, so a fixed file is retried next time
   });
 });

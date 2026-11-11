@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { PastedText } from '@/lib/pastedText';
+import type { FileContext } from '@/features/31-chat-attachments/fileAttachments';
 import type { Message } from './chatApi';
 import { Composer } from './Composer';
 import { MessageList } from './MessageList';
@@ -17,7 +18,8 @@ const notes = (n: number) =>
   ).join('\n');
 
 function setup() {
-  const onSend = vi.fn<(text: string, attachments: PastedText[]) => void>();
+  const onSend =
+    vi.fn<(text: string, attachments: PastedText[], fileContexts: FileContext[]) => void>();
   render(
     <TooltipProvider>
       <Composer
@@ -93,10 +95,14 @@ describe('Composer pasting (#90)', () => {
     fireEvent.change(box, { target: { value: 'What are the action items?' } });
     fireEvent.keyDown(box, { key: 'Enter' });
 
-    expect(onSend).toHaveBeenCalledWith('What are the action items?', [
-      { kind: 'pasted_text', text: notes(143) },
-      { kind: 'pasted_text', text: notes(30) },
-    ]);
+    expect(onSend).toHaveBeenCalledWith(
+      'What are the action items?',
+      [
+        { kind: 'pasted_text', text: notes(143) },
+        { kind: 'pasted_text', text: notes(30) },
+      ],
+      [],
+    );
     expect(box.value).toBe('');
     expect(screen.queryByRole('button', { name: /Pasted text/ })).toBeNull();
   });
@@ -105,7 +111,7 @@ describe('Composer pasting (#90)', () => {
     const { box, onSend } = setup();
     paste(box, notes(50));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    expect(onSend).toHaveBeenCalledWith('', [{ kind: 'pasted_text', text: notes(50) }]);
+    expect(onSend).toHaveBeenCalledWith('', [{ kind: 'pasted_text', text: notes(50) }], []);
   });
 
   it('removes an attachment with ×', () => {

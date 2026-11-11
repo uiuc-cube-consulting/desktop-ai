@@ -127,7 +127,7 @@ describe('formatAttachments', () => {
 });
 
 describe('parseAttachments', () => {
-  it('keeps valid attachments and drops anything else', () => {
+  it('keeps valid pasted_text attachments and drops anything else', () => {
     expect(
       parseAttachments([
         { kind: 'pasted_text', text: 'ok' },
@@ -139,5 +139,49 @@ describe('parseAttachments', () => {
     ).toEqual([{ kind: 'pasted_text', text: 'ok' }]);
     expect(parseAttachments(null)).toEqual([]);
     expect(parseAttachments({})).toEqual([]);
+  });
+
+  it('parses a valid file attachment', () => {
+    expect(
+      parseAttachments([{ kind: 'file', name: 'report.pdf', mime: 'application/pdf', size: 1024 }]),
+    ).toEqual([{ kind: 'file', name: 'report.pdf', mime: 'application/pdf', size: 1024 }]);
+  });
+
+  it('rejects a file attachment that has a text field (privacy invariant)', () => {
+    expect(
+      parseAttachments([
+        { kind: 'file', name: 'leak.pdf', mime: 'application/pdf', size: 1024, text: 'secret' },
+      ]),
+    ).toEqual([]);
+  });
+
+  it('rejects a file attachment missing required fields', () => {
+    expect(parseAttachments([{ kind: 'file', name: 'x.pdf' }])).toEqual([]);
+    expect(parseAttachments([{ kind: 'file', mime: 'application/pdf', size: 100 }])).toEqual([]);
+  });
+
+  it('keeps old pasted_text rows unchanged (backward compat)', () => {
+    const old = [{ kind: 'pasted_text', text: 'old paste from before issue 108' }];
+    expect(parseAttachments(old)).toEqual(old);
+  });
+
+  it('handles mixed pasted_text and file rows in the same message', () => {
+    const result = parseAttachments([
+      { kind: 'pasted_text', text: 'paste' },
+      {
+        kind: 'file',
+        name: 'doc.docx',
+        mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        size: 2048,
+      },
+    ]);
+    expect(result).toHaveLength(2);
+    expect(result[0]).toEqual({ kind: 'pasted_text', text: 'paste' });
+    expect(result[1]).toEqual({
+      kind: 'file',
+      name: 'doc.docx',
+      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      size: 2048,
+    });
   });
 });

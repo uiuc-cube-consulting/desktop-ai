@@ -34,16 +34,37 @@ export function chipLabel(text: string): string {
   return `Pasted text · ${n.toLocaleString('en-US')} ${n === 1 ? 'line' : 'lines'}`;
 }
 
+/**
+ * File attachment metadata stored in messages.attachments. No text field —
+ * file contents are read on the laptop and never uploaded to Supabase.
+ */
+export interface FileAttachment {
+  kind: 'file';
+  name: string;
+  mime: string;
+  size: number;
+}
+
+/** Any attachment saved with a message. */
+export type Attachment = PastedText | FileAttachment;
+
 /** Read attachments back from the database, dropping anything malformed. */
-export function parseAttachments(raw: unknown): PastedText[] {
+export function parseAttachments(raw: unknown): Attachment[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (a): a is PastedText =>
-      Boolean(a) &&
-      typeof a === 'object' &&
-      (a as PastedText).kind === 'pasted_text' &&
-      typeof (a as PastedText).text === 'string',
-  );
+  return raw.filter((a): a is Attachment => {
+    if (!a || typeof a !== 'object') return false;
+    const rec = a as Record<string, unknown>;
+    if (rec['kind'] === 'pasted_text') return typeof rec['text'] === 'string';
+    if (rec['kind'] === 'file') {
+      return (
+        typeof rec['name'] === 'string' &&
+        typeof rec['mime'] === 'string' &&
+        typeof rec['size'] === 'number' &&
+        !('text' in rec) // never load file text from the database
+      );
+    }
+    return false;
+  });
 }
 
 export interface FittedAttachment {

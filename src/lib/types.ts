@@ -25,6 +25,13 @@ export type Source =
       snippet: string;
       /** Set when we found the file but can't read its type yet (PDF/DOCX/PPTX). */
       unsupported?: boolean;
+    }
+  | {
+      /** A file the user attached from their laptop (#108). No snippet: text is never stored. */
+      kind: 'file';
+      name: string;
+      mime: string;
+      size: number;
     };
 
 /** A source plus the full text we put in the prompt (text is not stored with the message). */

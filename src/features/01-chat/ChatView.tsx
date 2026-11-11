@@ -191,11 +191,11 @@ export function ChatView({
           projectNames={projectNames}
           lastAssistantFooter={
             isOwner && (
-              <div className="mt-3 flex items-center gap-3">
+              <>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="-ml-2.5 text-muted"
+                  className="text-muted"
                   onClick={() => void c.regenerate()}
                 >
                   <RotateCcw /> Regenerate
@@ -205,7 +205,7 @@ export function ChatView({
                     {c.tokensPerSecond.toFixed(1)} tokens/s on this laptop
                   </span>
                 )}
-              </div>
+              </>
             )
           }
         />

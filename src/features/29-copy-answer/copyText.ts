@@ -10,6 +10,9 @@ const CITATION = /([ \t]*)\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?!\()/g;
 /** Splits out fenced and inline code so citation stripping never touches code. */
 const CODE = /(```[\s\S]*?```|`[^`\n]*`)/g;
 
+/** The marker useChat adds to an answer the user stopped; it isn't part of the answer. */
+const STOPPED = /\s*_\(stopped\)_\s*$/;
+
 function stripCitations(text: string): string {
   return text.replace(
     CITATION,
@@ -29,10 +32,12 @@ function sourceLine(s: Source): string {
 
 /**
  * Turns an assistant answer into clean text for the clipboard:
- * citation markers removed, and a Sources list appended (links for Drive files only).
+ * citation markers and the "(stopped)" marker removed, and a Sources list appended
+ * (links for Drive files only).
  */
 export function copyText(markdown: string, sources: Source[] = []): string {
   const cleaned = markdown
+    .replace(STOPPED, '')
     .split(CODE)
     .map((part, i) => (i % 2 === 1 ? part : stripCitations(part)))
     .join('')

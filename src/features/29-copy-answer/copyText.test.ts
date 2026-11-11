@@ -71,4 +71,8 @@ describe('copyText', () => {
   it('leaves numbers that are not citation markers', () => {
     expect(copyText('Item [123] and [a]')).toBe('Item [123] and [a]');
   });
+
+  it('drops the (stopped) marker', () => {
+    expect(copyText('Partial answer [1]\n\n_(stopped)_')).toBe('Partial answer');
+  });
 });

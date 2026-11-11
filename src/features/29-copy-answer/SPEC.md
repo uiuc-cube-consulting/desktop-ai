@@ -12,10 +12,10 @@ A **Copy** button on every assistant answer that copies clean text, with the sou
 As a consultant, I want to copy an answer into a client email draft without cleaning it up by hand.
 
 ## Acceptance criteria
-- [ ] **Copy** next to **Regenerate** on every assistant message (not just the last one)
-- [ ] Copies the markdown with citation markers removed (`[1]`, `[1, 3]` → nothing) and a `Sources:` list (title, plus link for Drive files) appended
-- [ ] A brief "Copied" confirmation, the same as the code-block copy button in `src/components/Markdown.tsx`
-- [ ] The text transform is a pure function with a Vitest test (grouped citations, no sources, a Drive source with a link)
+- [X] **Copy** next to **Regenerate** on every assistant message (not just the last one)
+- [X] Copies the markdown with citation markers removed (`[1]`, `[1, 3]` → nothing) and a `Sources:` list (title, plus link for Drive files) appended
+- [X] A brief "Copied" confirmation, the same as the code-block copy button in `src/components/Markdown.tsx`
+- [X] The text transform is a pure function with a Vitest test (grouped citations, no sources, a Drive source with a link)
 
 ## Files you'll likely touch
 - `src/features/29-copy-answer/copyText.ts` (+ test)
@@ -39,3 +39,9 @@ Always: `npm run typecheck && npm run lint && npm test`.
 ## Read first
 - [docs/UI_GUIDELINES.md](../../../docs/UI_GUIDELINES.md)
 - [CONTRIBUTING.md](../../../CONTRIBUTING.md)
+
+## What's left
+
+Nothing for this feature. Possible follow-ups:
+- Share one citation regex between `linkCitations` and `copyText` (it's copied for now).
+- An "answer actions" row (copy, export, feedback) if #23 lands next to it.

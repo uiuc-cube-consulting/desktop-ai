@@ -271,3 +271,10 @@ The redesign was meant to be visual only. These are the places where something v
 **Why:** At 1280×800 with a 2,000-line transcript, a long project description pushed the Project page's tabs and notes out of reach. A long URL in an answer or note widened the chat to ~2,400px and pushed the notes column off the left edge, and a 2,000-line message or quote rendered at full length. Radix Select's hidden `<select>` near the bottom of a long Admin page made the whole app scroll by a few pixels. Fixing each screen separately would miss the next one.
 **Why `anywhere` and not `break-word`:** only `anywhere` lowers an element's min-content width, which is what lets flex and grid items shrink below the longest word instead of stretching their container.
 **Checked by:** `e2e/long-content.spec.ts` (Playwright, WebKit for macOS and Chromium for Windows' WebView2). It loads the gallery's "Long content" section at 1280×800 and fails if anything widens the page, hides text with no way to reach it, or if a dialog, text area or toast doesn't fit and scroll. `npm run test:e2e`, and a CI job.
+
+## 2026-11-11: Copy answer: what gets copied, and who sees the button (#28)
+
+- Copy shows on every saved assistant answer for anyone who can see the chat, not just its owner. It only copies text they can already see; Regenerate stays owner-only.
+- The citation regex is copied from `linkCitations` rather than shared, to keep this PR inside the feature folder plus the footer. A shared helper in `src/lib/` is a reasonable follow-up.
+- Citation-like text inside code is left as-is when copying, so code snippets paste unchanged.
+- The `_(stopped)_` marker is stripped, since it's UI state, not part of the answer.

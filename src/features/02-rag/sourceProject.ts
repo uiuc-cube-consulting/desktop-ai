@@ -9,6 +9,7 @@ export function sourceProjectName(
   source: Source,
   projectNames?: ReadonlyMap<string, string>,
 ): string | undefined {
-  if (!projectNames || source.kind === 'drive' || !source.projectId) return undefined;
+  if (!projectNames || source.kind === 'drive' || source.kind === 'file' || !source.projectId)
+    return undefined;
   return projectNames.get(source.projectId);
 }

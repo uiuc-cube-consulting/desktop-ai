@@ -4,6 +4,9 @@ import { MessageBubble } from '@/components/MessageBubble';
 import { PastedTextChip } from '@/components/PastedTextChip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
+import type { FileAttachment } from '@/lib/pastedText';
+import type { FileContext } from '@/features/31-chat-attachments/fileAttachments';
+import { AttachmentChip } from '@/features/31-chat-attachments/AttachmentChip';
 import type { Source } from '@/lib/types';
 import { SourceCards, sourceCardId, type SourceNav } from '../02-rag/SourceCards';
 import type { Message } from './chatApi';
@@ -72,6 +75,7 @@ export function MessageList({
   chatModel,
   nav,
   projectNames,
+  sessionFiles,
   lastAssistantFooter,
 }: {
   messages: Message[];
@@ -86,9 +90,14 @@ export function MessageList({
   nav: SourceNav;
   /** Set only for cross-project chats, so source cards can name their project. */
   projectNames?: ReadonlyMap<string, string>;
+  /** File texts available in this session (from useChat). Used to render "not on this laptop". */
+  sessionFiles?: FileContext[];
   lastAssistantFooter?: React.ReactNode;
 }) {
   const lastAssistant = messages.map((m) => m.role).lastIndexOf('assistant');
+  const hasSessionText = (a: FileAttachment) =>
+    (sessionFiles ?? []).some((fc) => fc.name === a.name && fc.size === a.size);
+
   return (
     <div className="mx-auto max-w-[768px] space-y-8 px-6 py-8">
       {messages.map((m, i) =>
@@ -98,13 +107,23 @@ export function MessageList({
             text={m.content}
             attachments={
               m.attachments.length > 0 &&
-              m.attachments.map((a, j) => (
-                <PastedTextChip
-                  key={j}
-                  text={a.text}
-                  index={m.attachments.length > 1 ? j + 1 : undefined}
-                />
-              ))
+              m.attachments.map((a, j) =>
+                a.kind === 'pasted_text' ? (
+                  <PastedTextChip
+                    key={j}
+                    text={a.text}
+                    index={m.attachments.length > 1 ? j + 1 : undefined}
+                  />
+                ) : (
+                  <AttachmentChip
+                    key={j}
+                    name={a.name}
+                    mime={a.mime}
+                    size={a.size}
+                    unavailable={!hasSessionText(a)}
+                  />
+                ),
+              )
             }
           />
         ) : (

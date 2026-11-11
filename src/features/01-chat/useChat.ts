@@ -28,7 +28,13 @@ import {
   type Chat,
   type Message,
 } from './chatApi';
-import { fitAttachments, fitWarnings, type PastedText } from '@/lib/pastedText';
+import { fitAttachments, fitWarnings, type Attachment, type PastedText } from '@/lib/pastedText';
+import {
+  fileWarnings,
+  fitFileTexts,
+  type FileContext,
+} from '@/features/31-chat-attachments/fileAttachments';
+import type { FittedFileText } from '@/features/31-chat-attachments/fileAttachments';
 
 export type Phase = 'idle' | 'searching' | 'answering';
 
@@ -69,8 +75,11 @@ export function useChat(opts: {
   const [driveAuthExpired, setDriveAuthExpired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tokensPerSecond, setTokensPerSecond] = useState<number | null>(null);
+  const [sessionFiles, setSessionFiles] = useState<FileContext[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const chatRef = useRef<Chat | null>(opts.chat);
+  // Maps message ID → file contexts attached to that message (in-memory only).
+  const msgFilesRef = useRef<Map<string, FileContext[]>>(new Map());
   useEffect(() => {
     if (opts.chat) chatRef.current = opts.chat;
   }, [opts.chat]);
@@ -93,7 +102,13 @@ export function useChat(opts: {
 
   /** Generate (or re-generate) an answer to `question` given prior `history`. */
   const answer = useCallback(
-    async (chat: Chat, question: string, history: ChatMessage[], attachments: PastedText[]) => {
+    async (
+      chat: Chat,
+      question: string,
+      history: ChatMessage[],
+      pastedAttachments: PastedText[],
+      allFileContexts: FileContext[],
+    ) => {
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       setPhase('searching');
@@ -110,30 +125,47 @@ export function useChat(opts: {
         project: opts.project
           ? { id: opts.project.id, drive_folder_id: opts.project.drive_folder_id }
           : null,
-        // With only pasted text and no typed question, search with the start of the paste.
         question:
           question ||
-          attachments
+          pastedAttachments
             .map((a) => a.text)
+            .join('\n')
+            .slice(0, 1_000) ||
+          allFileContexts
+            .map((fc) => fc.text)
             .join('\n')
             .slice(0, 1_000),
         drive: getDriveDeps(opts.chatModel, config.embedModel),
         signal: ctrl.signal,
       });
-      const sources = gathered.contexts.map((c) => c.source);
-      setStreamSources(sources);
-      const pasteWarnings = fitWarnings(
-        fitAttachments(attachments, DEFAULT_BUDGET.maxAttachmentChars),
+
+      // Fit file texts to budget (using the chars left after pasted text).
+      const fittedPaste = fitAttachments(pastedAttachments, DEFAULT_BUDGET.maxAttachmentChars);
+      const usedByPaste = fittedPaste.reduce((sum, f) => sum + f.text.length, 0);
+      const fittedFiles: FittedFileText[] = fitFileTexts(
+        allFileContexts,
+        DEFAULT_BUDGET.maxAttachmentChars - usedByPaste,
       );
-      setWarnings(
-        sources.length === 0
+
+      const ragSources = gathered.contexts.map((c) => c.source);
+      const fileSources: Source[] = fittedFiles.map((f) => ({
+        kind: 'file' as const,
+        name: f.name,
+        mime: f.mime,
+        size: f.size,
+      }));
+      const allSources = [...ragSources, ...fileSources];
+      setStreamSources(allSources);
+
+      const pasteWarns = fitWarnings(fittedPaste);
+      const fileWarns = fileWarnings(fittedFiles);
+      const noSourcesWarn =
+        allSources.length === 0
           ? [
-              ...pasteWarnings,
-              ...gathered.warnings,
               'No project notes, chats or Drive files matched this question, so the answer uses general knowledge only.',
             ]
-          : [...pasteWarnings, ...gathered.warnings],
-      );
+          : [];
+      setWarnings([...pasteWarns, ...fileWarns, ...gathered.warnings, ...noSourcesWarn]);
       setDriveAuthExpired(gathered.driveAuthExpired);
 
       setPhase('answering');
@@ -145,7 +177,8 @@ export function useChat(opts: {
           messages: buildMessages({
             history,
             question,
-            attachments,
+            attachments: pastedAttachments,
+            fileContexts: fittedFiles,
             contexts: gathered.contexts,
             projectName: opts.project?.name ?? null,
             projectNames: new Map(projects.map((p) => [p.id, p.name])),
@@ -158,29 +191,31 @@ export function useChat(opts: {
         });
         text = res.text;
         setTokensPerSecond(res.stats.tokensPerSecond);
-        // Feeds the "Recent speed" average in Settings (#16).
         recordTokensPerSecond(opts.chatModel, res.stats.tokensPerSecond);
       } catch (e) {
         if (ctrl.signal.aborted) stopped = true;
         else throw e;
       }
-      text = stripInvalidCitations(text, sources.length);
+      text = stripInvalidCitations(text, allSources.length);
       const invented = unknownFileMentions(text, [
         question,
-        ...attachments.map((a) => a.text),
-        ...gathered.contexts.map((c) => `${c.source.title}\n${c.text}`),
+        ...pastedAttachments.map((a) => a.text),
+        ...allFileContexts.map((fc) => fc.text),
+        ...gathered.contexts.map(
+          (c) => `${c.source.kind !== 'file' ? c.source.title : ''}\n${c.text}`,
+        ),
       ]);
       if (invented.length) {
-        const names = invented.map((n) => `“${n}”`).join(', ');
+        const names = invented.map((n) => `”${n}”`).join(', ');
         setWarnings((w) => [
           ...w,
-          `This answer names files that weren’t in its sources, so they may not exist: ${names}.`,
+          `This answer names files that weren't in its sources, so they may not exist: ${names}.`,
         ]);
       }
       if (stopped) text = `${text.trim()}\n\n_(stopped)_`;
       if (text.trim()) {
         const saved = await addMessage(chat.id, 'assistant', text, {
-          sources,
+          sources: allSources,
           model: opts.chatModel,
         });
         setMessages((m) => [...m, saved]);
@@ -218,10 +253,12 @@ export function useChat(opts: {
   );
 
   const send = useCallback(
-    (question: string, attachments: PastedText[] = []) =>
+    (question: string, pastedAttachments: PastedText[] = [], fileContexts: FileContext[] = []) =>
       run(async () => {
         if (!session) throw new Error('Not signed in');
-        const title = titleFromQuestion(question || 'Pasted text');
+        const title = titleFromQuestion(
+          question || (fileContexts.length ? fileContexts[0]!.name : 'Pasted text'),
+        );
         let chat = chatRef.current;
         if (!chat) {
           chat = await createChat(session.user.id, opts.draftProjectId ?? null, title);
@@ -231,9 +268,24 @@ export function useChat(opts: {
           await renameChat(chat.id, title);
         }
         const history: ChatMessage[] = messages.map((m) => ({ role: m.role, content: m.content }));
-        const userMsg = await addMessage(chat.id, 'user', question, { attachments });
+        // Save file attachments without text (name/mime/size only).
+        const fileAttachments: Attachment[] = fileContexts.map((fc) => ({
+          kind: 'file' as const,
+          name: fc.name,
+          mime: fc.mime,
+          size: fc.size,
+        }));
+        const dbAttachments: Attachment[] = [...pastedAttachments, ...fileAttachments];
+        const userMsg = await addMessage(chat.id, 'user', question, { attachments: dbAttachments });
+        // Store file texts in memory, keyed by user message ID.
+        if (fileContexts.length > 0) {
+          msgFilesRef.current.set(userMsg.id, fileContexts);
+          const allFiles = [...msgFilesRef.current.values()].flat();
+          setSessionFiles(allFiles);
+        }
         setMessages((m) => [...m, userMsg]);
-        await answer(chat, question, history, attachments);
+        const allSessionFiles = [...msgFilesRef.current.values()].flat();
+        await answer(chat, question, history, pastedAttachments, allSessionFiles);
       }),
     [answer, messages, opts, run, session],
   );
@@ -251,7 +303,11 @@ export function useChat(opts: {
         setMessages(kept);
         const history = kept.slice(0, -1).map((m) => ({ role: m.role, content: m.content }));
         const last = kept[lastUserIdx]!;
-        await answer(chat, last.content, history, last.attachments);
+        const pastedAttachments = last.attachments.filter(
+          (a): a is PastedText => a.kind === 'pasted_text',
+        );
+        const allSessionFiles = [...msgFilesRef.current.values()].flat();
+        await answer(chat, last.content, history, pastedAttachments, allSessionFiles);
       }),
     [answer, messages, run],
   );
@@ -268,6 +324,8 @@ export function useChat(opts: {
     driveAuthExpired,
     error,
     tokensPerSecond,
+    /** File texts loaded in this session (not persisted; cleared on reload). */
+    sessionFiles,
     send,
     stop,
     regenerate,

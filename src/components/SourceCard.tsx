@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 const ICONS = {
   chat: MessageSquareText,
   note: StickyNote,
+  file: FileText,
   unsupported: FileWarning,
   sheet: FileSpreadsheet,
   slides: Presentation,
@@ -20,6 +21,11 @@ const ICONS = {
 } satisfies Record<string, LucideIcon>;
 
 function iconKey(s: Source): keyof typeof ICONS {
+  if (s.kind === 'file') {
+    if (s.mime.includes('spreadsheet') || s.mime.includes('xlsx')) return 'sheet';
+    if (s.mime.includes('presentation') || s.mime.includes('pptx')) return 'slides';
+    return 'file';
+  }
   if (s.kind !== 'drive') return s.kind;
   if (s.unsupported) return 'unsupported';
   if (s.mimeType.includes('spreadsheet')) return 'sheet';
@@ -33,7 +39,10 @@ function SourceIcon({ source, className }: { source: Source; className?: string 
 }
 
 export function sourceKindLabel(s: Source): string {
-  return s.kind === 'chat' ? 'Project chat' : s.kind === 'note' ? 'Project note' : 'Google Drive';
+  if (s.kind === 'chat') return 'Project chat';
+  if (s.kind === 'note') return 'Project note';
+  if (s.kind === 'file') return 'Attached file';
+  return 'Google Drive';
 }
 
 /**
@@ -81,15 +90,20 @@ export function SourceCard({
           source={source}
           className={cn('size-3.5 shrink-0 text-muted', unsupported && 'text-gold-deep')}
         />
-        <span className="truncate text-ui font-semibold">{source.title}</span>
+        <span className="truncate text-ui font-semibold">
+          {source.kind === 'file' ? source.name : source.title}
+        </span>
       </div>
       <div className="truncate text-[11px] text-muted">
         {sourceKindLabel(source)}
         {projectName && <> · {projectName}</>}
+        {source.kind === 'file' && <> · {(source.size / 1024).toFixed(0)} KB</>}
       </div>
-      {unsupported ? (
+      {source.kind === 'file' ? (
+        <div className="text-xs text-muted">Read on this laptop · text not stored</div>
+      ) : unsupported ? (
         <div className="text-xs text-warning">
-          {source.snippet || 'Can’t read this file type. Open it in Drive instead.'}
+          {source.snippet || "Can't read this file type. Open it in Drive instead."}
         </div>
       ) : (
         <div className="line-clamp-2 text-xs leading-snug text-muted">{source.snippet}</div>

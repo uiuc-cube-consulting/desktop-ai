@@ -3,6 +3,7 @@ import { DEFAULT_NUM_CTX, type ChatMessage } from '@/lib/ollama';
 import { SYSTEM_PROMPT } from '@/lib/prompts/system';
 import type { RetrievedContext, Source } from '@/lib/types';
 import { fitAttachments, formatAttachments, type PastedText } from '@/lib/pastedText';
+import type { FittedFileText } from '@/features/31-chat-attachments/fileAttachments';
 
 export interface PromptBudget {
   /** Rough character budget for all sources together (~4 chars per token). */
@@ -49,12 +50,14 @@ export function sourceLabel(s: Source, projectName?: string): string {
       return `Project note${from}: "${s.title}"`;
     case 'drive':
       return `Google Drive file: "${s.title}"`;
+    case 'file':
+      return `Attached file: "${s.name}"`;
   }
 }
 
 /** The project a chat/note source belongs to, if names were given (cross-project chats). */
 function projectOf(s: Source, projectNames?: ReadonlyMap<string, string>): string | undefined {
-  if (!projectNames || s.kind === 'drive' || !s.projectId) return undefined;
+  if (!projectNames || s.kind === 'drive' || s.kind === 'file' || !s.projectId) return undefined;
   return projectNames.get(s.projectId);
 }
 
@@ -119,6 +122,11 @@ export function buildMessages(opts: {
   projectNames?: ReadonlyMap<string, string>;
   /** Pasted text sent with this question (#90). */
   attachments?: PastedText[];
+  /**
+   * Pre-fitted file contexts attached from the laptop (issue 108). They appear as numbered
+   * sources after RAG sources so the model can cite them with [n].
+   */
+  fileContexts?: FittedFileText[];
   budget?: PromptBudget;
 }): ChatMessage[] {
   const budget = opts.budget ?? DEFAULT_BUDGET;
@@ -130,13 +138,39 @@ export function buildMessages(opts: {
   const pasted = opts.attachments?.length
     ? `${formatAttachments(fitAttachments(opts.attachments, budget.maxAttachmentChars))}\n\n`
     : '';
-  const question = opts.question || 'Use the pasted text above.';
+  const question =
+    opts.question ||
+    (opts.attachments?.length ? 'Use the pasted text above.' : 'Use the attached file above.');
+
+  // File contexts are appended as numbered sources after RAG sources.
+  const fileContexts = opts.fileContexts ?? [];
+  let sourcesBlock = formatSources(opts.contexts, projectNames);
+  if (fileContexts.length > 0) {
+    const startN = opts.contexts.length + 1;
+    const fileParts = fileContexts
+      .map((f, i) => {
+        const n = startN + i;
+        const label = `Attached file: '${f.name.replace(/'/g, "\\'")}'`;
+        const text = f.text
+          ? escapeSourceText(f.text)
+          : '(no text extracted from this file; it may be a scanned image)';
+        return `<source id="${n}" label="${label}">\n${text}\n</source>`;
+      })
+      .join('\n\n');
+
+    if (opts.contexts.length === 0) {
+      sourcesBlock = `<sources>\n${fileParts}\n</sources>`;
+    } else {
+      sourcesBlock = sourcesBlock.replace('</sources>', `\n\n${fileParts}\n</sources>`);
+    }
+  }
+
   return [
     { role: 'system', content: `${SYSTEM_PROMPT}\n\n${scopeLine}` },
     ...history,
     {
       role: 'user',
-      content: `${formatSources(opts.contexts, projectNames)}\n\n${pasted}Question: ${question}`,
+      content: `${sourcesBlock}\n\n${pasted}Question: ${question}`,
     },
   ];
 }

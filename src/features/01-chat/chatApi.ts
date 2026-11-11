@@ -2,12 +2,12 @@
 import { supabase, type Tables } from '@/lib/supabase';
 import type { Json } from '@/lib/database.types';
 import type { Source } from '@/lib/types';
-import { parseAttachments, type PastedText } from '@/lib/pastedText';
+import { parseAttachments, type Attachment } from '@/lib/pastedText';
 
 export type Chat = Tables<'chats'>;
 export type Message = Omit<Tables<'messages'>, 'sources' | 'attachments'> & {
   sources: Source[];
-  attachments: PastedText[];
+  attachments: Attachment[];
 };
 
 function toMessage(r: Tables<'messages'>): Message {
@@ -78,7 +78,7 @@ export async function addMessage(
   chatId: string,
   role: 'user' | 'assistant',
   content: string,
-  extra: { sources?: Source[]; model?: string; attachments?: PastedText[] } = {},
+  extra: { sources?: Source[]; model?: string; attachments?: Attachment[] } = {},
 ): Promise<Message> {
   const row = check(
     await supabase

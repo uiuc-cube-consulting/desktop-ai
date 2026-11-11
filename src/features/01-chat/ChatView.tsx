@@ -189,6 +189,7 @@ export function ChatView({
           chatModel={chatModel}
           nav={nav}
           projectNames={projectNames}
+          sessionFiles={c.sessionFiles}
           lastAssistantFooter={
             isOwner && (
               <div className="mt-3 flex items-center gap-3">
@@ -257,7 +258,7 @@ export function ChatView({
           projectId={projectId}
           projectName={project?.name ?? null}
           disabled={!chat && !draftProjectId && !access.canCreateCrossProjectChat}
-          onSend={(t, attachments) => void c.send(t, attachments)}
+          onSend={(t, pasted, files) => void c.send(t, pasted, files)}
           onStop={c.stop}
         />
       )}

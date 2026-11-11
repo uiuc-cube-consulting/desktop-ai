@@ -33,7 +33,9 @@ export function SourceCards({
   const open = (s: Source) => {
     if (s.kind === 'chat') nav.openChat(s.chatId);
     else if (s.kind === 'note') nav.openProjectInfo(s.projectId);
-    else if (isTauri()) void openUrl(s.url);
+    else if (s.kind === 'file') {
+      // Attached files have no stored URL — the source card is informational only.
+    } else if (isTauri()) void openUrl(s.url);
     else window.open(s.url, '_blank', 'noopener');
   };
   return (

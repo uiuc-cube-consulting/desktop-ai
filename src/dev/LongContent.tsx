@@ -14,6 +14,7 @@ import { Markdown } from '@/components/Markdown';
 import { MessageBubble } from '@/components/MessageBubble';
 import { PageHeader } from '@/components/PageHeader';
 import { PastedTextChip } from '@/components/PastedTextChip';
+import { AttachmentChip } from '@/features/31-chat-attachments/AttachmentChip';
 import { ProjectScopeHeader } from '@/components/ProjectScopeHeader';
 import { SourceCard } from '@/components/SourceCard';
 import { Badge } from '@/components/ui/badge';
@@ -166,6 +167,11 @@ export function LongContent() {
           <span data-long-dialog="pasted">
             <PastedTextChip text={LONG_TEXT} />
           </span>
+          <AttachmentChip
+            name="Weekly sync transcript — board meeting prep — Q4 planning — very long filename that must truncate.pdf"
+            mime="application/pdf"
+            size={4 * 1024 * 1024}
+          />
         </div>
       </Specimen>
 

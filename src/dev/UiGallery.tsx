@@ -22,6 +22,7 @@ import { Logo, LogoMark } from '@/components/Logo';
 import { Markdown } from '@/components/Markdown';
 import { PageHeader } from '@/components/PageHeader';
 import { PastedTextChip } from '@/components/PastedTextChip';
+import { AttachmentChip } from '@/features/31-chat-attachments/AttachmentChip';
 import { fitAttachments, fitWarnings } from '@/lib/pastedText';
 import { DEFAULT_BUDGET } from '@/features/02-rag/buildPrompt';
 import { ProjectScopeHeader } from '@/components/ProjectScopeHeader';
@@ -359,6 +360,78 @@ export function UiGallery() {
                 </Notice>
               ))}
             </div>
+          </Section>
+
+          <Section id="attachments" title="File attachments (AttachmentChip, issue 108)">
+            <p className="max-w-2xl text-ui text-muted">
+              Files attached from the laptop show reading / ready / error states in the composer.
+              After reload they show "Not on this laptop" because the text is never stored.
+            </p>
+            <Row label="Reading">
+              <AttachmentChip
+                name="quarterly-report.pdf"
+                mime="application/pdf"
+                size={2 * 1024 * 1024}
+                reading
+              />
+            </Row>
+            <Row label="Ready (PDF / DOCX / XLSX / PPTX / TXT)">
+              <AttachmentChip
+                name="quarterly-report.pdf"
+                mime="application/pdf"
+                size={2 * 1024 * 1024}
+                onRemove={() => undefined}
+              />
+              <AttachmentChip
+                name="notes.docx"
+                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                size={340 * 1024}
+                onRemove={() => undefined}
+              />
+              <AttachmentChip
+                name="data.xlsx"
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                size={80 * 1024}
+                onRemove={() => undefined}
+              />
+              <AttachmentChip
+                name="deck.pptx"
+                mime="application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                size={5 * 1024 * 1024}
+                onRemove={() => undefined}
+              />
+              <AttachmentChip
+                name="README.md"
+                mime="text/markdown"
+                size={4096}
+                onRemove={() => undefined}
+              />
+            </Row>
+            <Row label="Error">
+              <AttachmentChip
+                name="scan.pdf"
+                mime="application/pdf"
+                size={1024 * 1024}
+                error="No text found: scanned PDF?"
+                onRemove={() => undefined}
+              />
+            </Row>
+            <Row label="Not on this laptop (after reload)">
+              <AttachmentChip
+                name="quarterly-report.pdf"
+                mime="application/pdf"
+                size={2 * 1024 * 1024}
+                unavailable
+              />
+            </Row>
+            <Row label="Long filename (must truncate)">
+              <AttachmentChip
+                name="Weekly board meeting prep — Q4 planning — full transcript — final version — do not distribute.pdf"
+                mime="application/pdf"
+                size={4 * 1024 * 1024}
+                onRemove={() => undefined}
+              />
+            </Row>
           </Section>
 
           <Section id="badges" title="Badges">

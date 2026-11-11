@@ -7,6 +7,7 @@ import { Spinner } from '@/components/ui/spinner';
 import type { Source } from '@/lib/types';
 import { SourceCards, sourceCardId, type SourceNav } from '../02-rag/SourceCards';
 import type { Message } from './chatApi';
+import { CopyAnswerButton } from '../29-copy-answer/CopyAnswerButton';
 
 export { linkCitations } from '@/components/Markdown';
 
@@ -117,7 +118,10 @@ export function MessageList({
             nav={nav}
             projectNames={projectNames}
             footer={
-              i === lastAssistant && !streamText && !searching ? lastAssistantFooter : undefined
+              <div className="mt-3 flex items-center gap-3">
+                <CopyAnswerButton text={m.content} sources={m.sources} className="-ml-2.5" />
+                {i === lastAssistant && !streamText && !searching && lastAssistantFooter}
+              </div>
             }
           />
         ),

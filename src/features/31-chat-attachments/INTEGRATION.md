@@ -61,6 +61,11 @@ This document describes every touch point between the `31-chat-attachments` feat
 - `src/dev/UiGallery.tsx` — Section `#attachments` shows all 4 chip states.
 - `src/dev/LongContent.tsx` — Long-filename AttachmentChip in the dialogs specimen.
 
+## `src-tauri/tauri.conf.json` (outside this feature folder)
+
+- Added `"dragDropEnabled": false` to the main window config.
+- **Why:** Tauri v2 intercepts file-drop events at the native level by default, swallowing the browser `drop` event before the HTML handler in `Composer.tsx` can receive `dataTransfer.files`. Disabling this lets standard HTML drag-and-drop work in the WebView without any Rust changes. See `docs/DECISIONS.md`.
+
 ## No DB migration needed
 
 `messages.attachments` (jsonb) already exists from #90. The new `file` shape is validated in `parseAttachments`.

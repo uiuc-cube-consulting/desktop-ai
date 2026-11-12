@@ -286,3 +286,8 @@ The redesign was meant to be visual only. These are the places where something v
 
 **Decision:** `useChat` keeps a `msgFilesRef: Map<string, FileContext[]>` that maps each user-message ID to its file contexts. When a new message is sent or regenerated, the full flat list of all session file contexts is passed to `answer()`.
 **Why:** The DB only stores name/mime/size (no text). After the first message with a file, the user expects "summarise the third section" to work without re-attaching. We collect all session files so follow-up questions can reference any file attached earlier, as long as the app is still open. On reload the texts are gone; chips show "Not on this laptop". Storing file text in the DB was considered and rejected: file contents can be megabytes, and the privacy rule prohibits it.
+
+## 2026-11-11: Set dragDropEnabled: false in tauri.conf.json to allow HTML drop events (#108)
+
+**Decision:** Added `"dragDropEnabled": false` to the main window config in `src-tauri/tauri.conf.json`.
+**Why:** Tauri v2 intercepts file-drop events at the native window level by default, emitting them as Tauri events (which give file paths, not `File` objects). This interception swallows the browser-level `drop` event before the HTML drag handler in `Composer.tsx` can receive it, so `event.dataTransfer.files` would always be empty. Setting `dragDropEnabled: false` disables Tauri's interception and lets the standard HTML `dragover`/`drop` events reach the WebView with `dataTransfer.files` populated, so the existing Composer drag-and-drop code works without any Rust changes.

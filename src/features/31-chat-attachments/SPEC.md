@@ -24,7 +24,6 @@ As a consultant, I want to drop the client's RFP PDF into the chat and ask "what
 - [x] Tests as below.
 
 ## What's left
-- UI screenshot tests (reading/ready/error/unavailable chips at 1280×800; drag-over border state)
 - pgTAP constraint confirming file attachments with a `text` field are rejected at the DB level (optional hardening; the TypeScript guard in `parseAttachments` already enforces this in every code path)
 
 ## Files touched

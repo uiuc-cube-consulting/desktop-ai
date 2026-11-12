@@ -1,6 +1,6 @@
 # 23 · Answer feedback (thumbs up/down)
 
-> Status: **Not started** · Issue #13 · Labels: `type: feature`, `area: chat`, `area: rag`, `difficulty: easy`, `good first issue`
+> Status: **Built**. See README.md and INTEGRATION.md · Issue #13 · Labels: `type: feature`, `area: chat`, `area: rag`, `difficulty: easy`, `good first issue`
 
 ## Problem
 We have no signal on answer quality, and bad answers currently get indexed and can resurface.
@@ -12,10 +12,17 @@ Thumbs up / thumbs down (with optional comment) on assistant answers, stored for
 As a consultant, I want to mark an answer as wrong so the team (and the retrieval eval) knows.
 
 ## Acceptance criteria
-- [ ] 👍 / 👎 buttons under each assistant message (next to Regenerate), with an optional comment on 👎
-- [ ] `message_feedback (message_id, user_id, rating smallint check in (-1,1), comment, created_at)`, PK `(message_id, user_id)`
-- [ ] RLS: insert/update/delete your own feedback, only on messages you can read; read: your own + execs
-- [ ] Your current rating is shown highlighted when you revisit the chat
+- [x] 👍 / 👎 buttons under each assistant message (next to Regenerate), with an optional comment on 👎. *Always visible on the latest answer; on older answers they appear on hover, so a long chat isn't covered in icons.*
+- [x] `message_feedback (message_id, user_id, rating smallint check in (-1,1), comment, created_at)`, PK `(message_id, user_id)`. *Also: comment limited to 2,000 characters; rows are deleted with their message or user.*
+- [x] RLS: insert/update/delete your own feedback, only on messages you can read; read: your own + execs. *Only assistant messages can be rated. Delete is limited to your own row and does not re-check that you can still read the message, so you can always take your rating back.*
+- [x] Your current rating is shown highlighted when you revisit the chat. *Execs can read everyone's ratings in the database, but the app shows only your own.*
+
+## What's left
+
+Not part of this issue, and not done:
+- **Use the ratings.** Nothing reads them yet: down-ranking 👎 answers in retrieval, an exec view of ratings, and feeding them into the retrieval eval ([#14](https://github.com/uiuc-cube-consulting/desktop-ai/issues/14)).
+- **Load ratings in one query.** Each older answer asks for its own rating, so a chat with 30 answers makes 30 small requests when it opens. `listMyFeedback` already takes a list of ids, so one request per chat is a small follow-up.
+- **Comments on 👍** are not offered in the app, though the database allows them.
 
 ## Files you'll likely touch
 - `supabase/migrations/<new>_message_feedback.sql`

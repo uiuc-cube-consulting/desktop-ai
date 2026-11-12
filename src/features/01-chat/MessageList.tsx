@@ -32,7 +32,7 @@ function AssistantBlock({
   const [hovered, setHovered] = useState<number | null>(null);
   const [pinned, setPinned] = useState<number | null>(null);
   return (
-    <article aria-label="Assistant answer">
+    <article aria-label="Assistant answer" className="group/answer">
       <div className="mb-1.5 flex items-center gap-1.5 text-xs">
         <span aria-hidden className="inline-block size-2 rounded-[2px] bg-gold" />
         <span className="font-semibold">CUBE AI</span>
@@ -73,6 +73,7 @@ export function MessageList({
   nav,
   projectNames,
   lastAssistantFooter,
+  olderAnswerFooter,
 }: {
   messages: Message[];
   streamText: string;
@@ -87,6 +88,8 @@ export function MessageList({
   /** Set only for cross-project chats, so source cards can name their project. */
   projectNames?: ReadonlyMap<string, string>;
   lastAssistantFooter?: React.ReactNode;
+  /** Footer for every assistant answer except the last (e.g. hover-only ratings). */
+  olderAnswerFooter?: (messageId: string) => React.ReactNode;
 }) {
   const lastAssistant = messages.map((m) => m.role).lastIndexOf('assistant');
   return (
@@ -117,7 +120,11 @@ export function MessageList({
             nav={nav}
             projectNames={projectNames}
             footer={
-              i === lastAssistant && !streamText && !searching ? lastAssistantFooter : undefined
+              i === lastAssistant
+                ? !streamText && !searching
+                  ? lastAssistantFooter
+                  : undefined
+                : olderAnswerFooter?.(m.id)
             }
           />
         ),

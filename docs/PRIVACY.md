@@ -6,14 +6,14 @@ Use this page to check CUBE Desktop AI against a client NDA. It lists every netw
 
 - **No AI provider ever receives your prompts or client documents.** The model runs on your laptop in Ollama.
 - **Client documents stay in Google Drive.** The app reads them on your laptop, with your own Google permissions, and never uploads them anywhere.
-- **Chats and manual project notes are stored in CUBE's own Supabase database**, visible to the people the [access rules](ACCESS_MODEL.md) allow.
+- **Chats, manual project notes and answer ratings (with their optional comments) are stored in CUBE's own Supabase database**, visible to the people the [access rules](ACCESS_MODEL.md) allow.
 
 ## Every destination
 
 | Destination | What's sent | What's never sent |
 |---|---|---|
 | **Ollama on `localhost:11434`** (your laptop) | Prompts, retrieved context, Drive text, text to embed | Nothing leaves the machine |
-| **CUBE's Supabase** (`*.supabase.co`) | Your sign-in token. Chat titles and messages, including text pasted into a message (shown as a "Pasted text" chip). Manual project notes. **Embeddings (vectors) and the text of chat/note chunks.** The question's **vector** for search (not its text). Citation metadata (Drive file name, ID and link, plus a ~240-character snippet). | Drive file contents (beyond that snippet), Drive files themselves, your Google tokens |
+| **CUBE's Supabase** (`*.supabase.co`) | Your sign-in token. Chat titles and messages, including text pasted into a message (shown as a "Pasted text" chip). Manual project notes. **Embeddings (vectors) and the text of chat/note chunks.** The question's **vector** for search (not its text). Citation metadata (Drive file name, ID and link, plus a ~240-character snippet). **Answer ratings (👍/👎) and the optional free-text comment on a 👎 (up to 2,000 characters).** | Drive file contents (beyond that snippet), Drive files themselves, your Google tokens |
 | **Google OAuth** (`accounts.google.com`, `oauth2.googleapis.com`) | Standard sign-in and token refresh | Prompts, chats |
 | **Google Drive API** (`www.googleapis.com`) | Keyword search queries (2–3 short phrases the local model writes from your question), file IDs to export | Your full question, chats |
 | **Update server** (public Supabase Storage bucket) | A request for `latest.json` and the update file | Anything about you or your data |
@@ -26,6 +26,10 @@ When an answer cites a Drive file, the source card (file name, link and a short 
 ### On assistant answers
 
 Assistant answers are saved like any other message. If an answer summarizes a Drive document, that summary is now in Supabase, visible to the project team. This is intended (it's how the team builds shared knowledge), but consultants should treat chats like any other shared project document. The same goes for long text pasted into the message box (e.g. meeting notes): it's saved with the message and visible to the project team. It isn't embedded for search.
+
+### On answer feedback
+
+A 👍/👎 on an answer is saved with your user id, and a 👎 can carry a free-text comment. Comments are new free text in Supabase: they're visible to **you and to execs** (not to your teammates), they're **never embedded** for search, and they're **never sent to the AI model**. Removing a rating deletes the row and its comment, and deleting a chat or regenerating an answer deletes the ratings on it. Treat a comment like any other note in a shared system: don't paste client-confidential text into it.
 
 ## What stays only on the laptop
 

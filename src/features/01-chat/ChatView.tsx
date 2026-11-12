@@ -21,13 +21,19 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { describeError } from '@/lib/format';
 import { useSession, type Project } from '@/lib/session';
+import { supabase } from '@/lib/supabase';
 import { signInWithGoogle } from '../06-setup-and-models/SignIn';
 import type { SourceNav } from '../02-rag/SourceCards';
+import { AnswerFeedback } from '../23-answer-feedback/AnswerFeedback';
+import { bindFeedbackApi } from '../23-answer-feedback/useMessageFeedback';
 import { deleteChat, renameChat, type Chat } from './chatApi';
 import { Composer } from './Composer';
 import { MessageList } from './MessageList';
 import { useFollowBottom } from './useFollowBottom';
 import { useChat } from './useChat';
+
+// Thumbs up / down (#13) talk to Supabase; row-level security decides who may rate.
+const feedbackApi = bindFeedbackApi(supabase);
 
 function LoadingMessages() {
   return (
@@ -85,6 +91,9 @@ export function ChatView({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const isOwner = !chat || chat.owner_id === session?.user.id;
+  // The latest answer carries the footer (and so the 👍/👎); it can be rated by anyone who can
+  // read this chat, not just its owner. The database enforces that.
+  const latestAnswerId = [...c.messages].reverse().find((m) => m.role === 'assistant')?.id;
   const busy = c.phase !== 'idle';
   const projectId = chat ? chat.project_id : (draftProjectId ?? null);
   // Only cross-project chats (no single project) need cards to say which project a source is from.
@@ -189,23 +198,46 @@ export function ChatView({
           chatModel={chatModel}
           nav={nav}
           projectNames={projectNames}
+          // Earlier answers can still be rated or changed, but their thumbs appear only on hover.
+          olderAnswerFooter={(id) =>
+            session && (
+              <AnswerFeedback
+                key={id}
+                api={feedbackApi}
+                userId={session.user.id}
+                messageId={id}
+                revealOnHover
+              />
+            )
+          }
           lastAssistantFooter={
-            isOwner && (
-              <div className="mt-3 flex items-center gap-3">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="-ml-2.5 text-muted"
-                  onClick={() => void c.regenerate()}
-                >
-                  <RotateCcw /> Regenerate
-                </Button>
-                {c.tokensPerSecond && (
-                  <span className="text-xs text-muted">
-                    {c.tokensPerSecond.toFixed(1)} tokens/s on this laptop
-                  </span>
+            latestAnswerId &&
+            session && (
+              // Everyone who can read the chat gets 👍/👎. Only the owner also gets Regenerate.
+              <AnswerFeedback
+                key={latestAnswerId}
+                api={feedbackApi}
+                userId={session.user.id}
+                messageId={latestAnswerId}
+              >
+                {isOwner && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-muted"
+                      onClick={() => void c.regenerate()}
+                    >
+                      <RotateCcw /> Regenerate
+                    </Button>
+                    {c.tokensPerSecond && (
+                      <span className="text-xs text-muted">
+                        {c.tokensPerSecond.toFixed(1)} tokens/s on this laptop
+                      </span>
+                    )}
+                  </>
                 )}
-              </div>
+              </AnswerFeedback>
             )
           }
         />

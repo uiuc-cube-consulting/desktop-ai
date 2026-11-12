@@ -31,6 +31,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/sonner';
 import { Textarea } from '@/components/ui/textarea';
+import { FeedbackButtons } from '@/features/23-answer-feedback/FeedbackButtons';
 
 const SPEAKERS = ['Jordan Lee (Acme, fake)', 'Priya (PM)', 'Sam (SC)', 'Cam (consultant)'];
 const SAID = [
@@ -77,6 +78,9 @@ ${LONG_TEXT.split('\n').slice(0, 400).join('\n')} ${LONG_URL}
 \`\`\``;
 
 const NOTE = `Link: ${LONG_URL}\n\n${LONG_TEXT.split('\n').join('  \n')}`;
+
+// The longest comment the database accepts (2,000 characters), starting with an unbroken URL.
+const FEEDBACK_COMMENT = `${LONG_URL}\n${LONG_TEXT}`.slice(0, 2000);
 
 function Specimen({ name, label, children }: { name: string; label: string; children: ReactNode }) {
   return (
@@ -307,6 +311,22 @@ export function LongContent() {
         >
           Long error toast
         </Button>
+      </Specimen>
+
+      <Specimen
+        name="feedback"
+        label="Answer feedback: a 2,000-character comment on a thumbs-down clips and wraps"
+      >
+        <FeedbackButtons
+          status="ready"
+          feedback={{ rating: -1, comment: FEEDBACK_COMMENT }}
+          saving={false}
+          saveError={null}
+          locked={false}
+          onRate={() => {}}
+          onSaveComment={async () => true}
+          onRetry={() => {}}
+        />
       </Specimen>
     </div>
   );

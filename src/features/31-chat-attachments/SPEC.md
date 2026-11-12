@@ -24,15 +24,17 @@ As a consultant, I want to drop the client's RFP PDF into the chat and ask "what
 - [x] Tests as below.
 
 ## What's left
-- UI screenshot tests (reading/ready/error/unavailable chips at 1280×800)
-- pgTAP constraint confirming file attachments with a `text` field are rejected at the DB level (optional hardening)
+- UI screenshot tests (reading/ready/error/unavailable chips at 1280×800; drag-over border state)
+- pgTAP constraint confirming file attachments with a `text` field are rejected at the DB level (optional hardening; the TypeScript guard in `parseAttachments` already enforces this in every code path)
 
-## Files you'll likely touch
-- `src/features/31-chat-attachments/*`: `fileAttachments.ts` (+ test), `AttachmentChip.tsx`
-- `src/features/01-chat/Composer.tsx` (drop zone, Attach button), `useChat.ts` (sources), `MessageList.tsx` (chips)
-- `src/lib/pastedText.ts`: generalize `parseAttachments` to the `file` kind
-- `src/lib/native.ts`: `extractDocument` already exists. Add a file picker with `tauri-plugin-dialog`, open only.
-- `src-tauri/capabilities/default.json`, `docs/PRIVACY.md`, `docs/WHATS_SHARED.md`
+## Files touched
+See `INTEGRATION.md` for the full cross-codebase map.
+
+Key additions: `fileAttachments.ts`, `fileAttachments.test.ts`, `AttachmentChip.tsx`
+
+Key edits: `Composer.tsx` (Attach button + drag zone), `useChat.ts` (session memory, `send`/`answer` signatures), `chatApi.ts`, `MessageList.tsx`, `ChatView.tsx`, `buildPrompt.ts`, `SourceCards.tsx`, `SourceCard.tsx`, `sourceProject.ts`, `pastedText.ts`, `types.ts`
+
+Docs: `docs/PRIVACY.md`, `docs/WHATS_SHARED.md`, `docs/DECISIONS.md`
 
 ## Data model changes
 None: `messages.attachments` (jsonb array) already exists from #90. A new element shape, `{ kind: 'file', name, mime, size }`, is validated in `parseAttachments`. Consider a pgTAP check that a `file` attachment with a `text` field is rejected, if you add a database constraint for it.
@@ -47,10 +49,12 @@ None new. Chips follow the message's existing visibility.
 
 Always: `npm run typecheck && npm run lint && npm test`, and `npm run test:db` if you touched `supabase/`.
 
-## Gotchas
-- In Tauri, drag-and-drop gives file **paths** through the window's drag-drop event, not browser `File` objects. Read the file in Rust and pass bytes to `extract`, so the webview never needs filesystem access.
-- The answer can quote or summarize the file, and the answer *is* saved. Say so in the privacy docs; don't promise more than that.
-- Don't index attached-file text for search (`indexExchange` must skip it).
+## Gotchas (resolved)
+- **File picker:** `tauri-plugin-dialog` is not installed. The implementation uses a hidden `<input type="file" multiple>` element, which Tauri's WebView supports natively on all platforms with no Tauri permissions. See `docs/DECISIONS.md`.
+- **Drag-and-drop:** the spec warned that Tauri's window-level drag event gives file paths, not `File` objects. The implementation avoids this by listening to HTML `dragover`/`drop` events on the Composer div instead, which do give `dataTransfer.files` as `File` objects — same as a browser.
+- **XLSX:** `extractDocument` supports XLSX (`extract.rs` has `extract_xlsx` with a Rust test). No special path is needed.
+- The answer can quote or summarize the file, and the answer *is* saved. `docs/PRIVACY.md` notes this.
+- Attached-file text is not indexed for search (`indexExchange` in `useChat` only indexes the question and answer text, not `FileContext` objects).
 
 ## Read first
 - `src/lib/pastedText.ts` and `supabase/migrations/20261028000001_message_attachments.sql`: the pasted-text attachments this builds on
